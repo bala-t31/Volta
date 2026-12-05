@@ -1,4 +1,5 @@
-# Push a tag like v0.2.0 → this builds a signed APK and publishes a GitHub Release.
+# To ship an update: bump VERSION, push to main, then push main to the "release" branch.
+# This builds a signed APK and publishes GitHub Release vX.Y.Z with Volta.apk attached.
 # Installed copies of Volta see the new release, notify the user and update themselves.
 #
 # Repo secrets needed (Settings → Secrets and variables → Actions):
@@ -8,7 +9,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [release]
 
 permissions:
   contents: write
@@ -36,12 +37,17 @@ jobs:
           VOLTA_KEY_ALIAS: volta
           VOLTA_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="$(cat VERSION)"
           chmod +x gradlew
           ./gradlew assembleRelease -PversionName="$VERSION" -PversionCode="$((100 + GITHUB_RUN_NUMBER))"
           cp app/build/outputs/apk/release/app-release.apk Volta.apk
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Volta ${{ env.VERSION }}
           files: Volta.apk
+          make_latest: true
           generate_release_notes: true
