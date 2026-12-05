@@ -224,6 +224,17 @@ summary::after{content:"+";font-size:24px;font-weight:300;color:var(--t2);transi
 details[open] summary::after{transform:rotate(45deg)}
 details p{color:var(--t2);line-height:1.6;padding-bottom:22px;font-size:15.5px}
 
+/* developer */
+#developer{padding:40px 0 20px}
+.dev{border-radius:32px;padding:34px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.devav{width:84px;height:84px;border-radius:26px;background:#0b0b0f;display:grid;place-items:center;border:1px solid var(--line);box-shadow:0 0 50px rgba(50,215,75,.25);flex:none}
+.devtx{flex:1;min-width:240px}
+.devtx h3{font-size:34px;letter-spacing:-.04em;font-weight:700}
+.devtx p{color:var(--t2);margin-top:8px;line-height:1.5;max-width:520px}
+.btn-ig{background:linear-gradient(90deg,#833ab4,#e1306c,#f77737);color:#fff;box-shadow:0 8px 30px rgba(225,48,108,.35)}
+.btn-ig:hover{box-shadow:0 10px 44px rgba(225,48,108,.55);transform:translateY(-1px)}
+@media(max-width:700px){.dev{flex-direction:column;text-align:center}.devtx p{margin-left:auto;margin-right:auto}}
+
 /* final cta */
 .final{text-align:center;padding:140px 0 120px;position:relative}
 .final h2{margin:0 auto}
@@ -470,6 +481,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     </div>
   </section>
 
+  <section id="developer">
+    <div class="wrap">
+      <div class="dev glass rv">
+        <div class="devav"><svg viewBox="0 0 24 24" width="38" fill="#32D74B"><use href="#bolt"/></svg></div>
+        <div class="devtx">
+          <div class="kicker" style="margin:0 0 6px">Made with ♥ by</div>
+          <h3>Tanmoy</h3>
+          <p>I built Volta because battery apps were either ugly or locked behind paywalls. Found a bug, or have an idea? I read every message.</p>
+        </div>
+        <a class="btn btn-ig" href="https://www.instagram.com/bala_t31/" target="_blank" rel="noopener">Message @bala_t31 on Instagram</a>
+      </div>
+    </div>
+  </section>
+
   <div class="final wrap">
     <div class="bigbolt rv"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg></div>
     <h2 class="rv d1">Know your battery.<br><span class="grad">Love the way it looks.</span></h2>
@@ -480,7 +505,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </main>
 
 <footer>
-  <div class="wrap"><span>© 2026 Volta. Free forever.</span><span><a href="https://github.com/bala-t31/Volta">GitHub</a></span></div>
+  <div class="wrap"><span>© 2026 Volta · Designed &amp; developed by <a href="https://www.instagram.com/bala_t31/" style="color:var(--t1)">Tanmoy (@bala_t31)</a></span><span><a href="https://www.instagram.com/bala_t31/">Instagram</a> · <a href="https://github.com/bala-t31/Volta">GitHub</a></span></div>
 </footer>
 
 <script>

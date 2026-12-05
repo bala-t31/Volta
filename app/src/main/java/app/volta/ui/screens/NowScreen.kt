@@ -28,7 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import app.volta.BuildConfig
 import app.volta.R
+import app.volta.util.rememberHaptics
 import app.volta.data.BatterySnapshot
 import app.volta.data.looksUnstable
 import app.volta.ui.components.ChargeCurve
@@ -200,8 +206,44 @@ fun NowScreen(
                 StatTile("Type", s.technology, "", Modifier.weight(1f), footnote = s.plug.label)
             }
         }
+
+        item(key = "developer") { DeveloperCard() }
     }
 }
+
+/** Shout-out to the developer, with a feedback link to Instagram. */
+@Composable
+fun DeveloperCard() {
+    val c = Volta.colors
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    VoltaCard(Modifier.fillMaxWidth().padding(top = 12.dp), padding = 20.dp) {
+        Text("Made with ♥ by", style = VoltaType.caption, color = c.textSecondary)
+        Text("Tanmoy", style = VoltaType.title, color = c.textPrimary)
+        Text("@bala_t31 · Volta ${BuildConfig.VERSION_NAME}", style = VoltaType.caption, color = c.textSecondary)
+        Spacer(Modifier.height(14.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .pressable(onPress = { haptics.click() }) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(DEVELOPER_INSTAGRAM))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF833AB4), Color(0xFFE1306C), Color(0xFFF77737))))
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Send feedback on Instagram", style = VoltaType.bodyStrong, color = Color.White)
+        }
+    }
+}
+
+const val DEVELOPER_INSTAGRAM = "https://www.instagram.com/bala_t31/"
 
 @Composable
 private fun UpdateBanner(state: UpdateState, onUpdate: () -> Unit) {
