@@ -45,6 +45,7 @@ import app.volta.ui.screens.NowScreen
 import app.volta.ui.screens.SessionSheet
 import app.volta.ui.screens.SettingsScreen
 import app.volta.ui.screens.StandbyScreen
+import app.volta.ui.screens.UpdateDialog
 import app.volta.ui.screens.stateColor
 import app.volta.ui.theme.Volta
 import app.volta.ui.theme.VoltaMotion
@@ -177,6 +178,33 @@ fun VoltaRoot(container: AppContainer) {
             val last = remember { mutableStateOf<ChargeSession?>(null) }
             if (openSession != null) last.value = openSession
             last.value?.let { SessionSheet(it) { openSessionId = null } }
+        }
+
+        // In-app update pop-up (once per version; the Now banner stays until updated).
+        val available = (updateState as? UpdateState.Available)?.update
+        var popupHidden by remember(available?.version) {
+            mutableStateOf(available == null || container.updater.popupDismissed(available.version))
+        }
+        AnimatedVisibility(
+            visible = available != null && !popupHidden && !standby,
+            enter = fadeIn(tween(220)) + scaleIn(VoltaMotion.lively(), initialScale = 0.9f),
+            exit = fadeOut(tween(160)),
+        ) {
+            val shown = remember { mutableStateOf(available) }
+            if (available != null) shown.value = available
+            shown.value?.let { u ->
+                UpdateDialog(
+                    update = u,
+                    onUpdate = {
+                        popupHidden = true
+                        container.updater.download()
+                    },
+                    onLater = {
+                        popupHidden = true
+                        container.updater.dismissPopup(u.version)
+                    },
+                )
+            }
         }
 
         AnimatedVisibility(

@@ -23,7 +23,8 @@ import app.volta.util.Format
 object Notifications {
     const val CHANNEL_STATUS = "volta_status"
     const val CHANNEL_ALERTS = "volta_alerts"
-    const val CHANNEL_UPDATES = "volta_updates"
+    const val CHANNEL_UPDATES = "volta_updates_popup"
+    private const val OLD_CHANNEL_UPDATES = "volta_updates"
     const val ID_STATUS = 1
     const val ID_UPDATE = 200
 
@@ -41,10 +42,12 @@ object Notifications {
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_UPDATES, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "New versions of Volta."
+            NotificationChannel(CHANNEL_UPDATES, "App updates", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Pops up when a new version of Volta is ready."
             }
         )
+        // Channel importance can't be raised after creation, so retire the old quiet one.
+        nm.deleteNotificationChannel(OLD_CHANNEL_UPDATES)
     }
 
     fun updateAvailable(context: Context, update: AppUpdate) {
@@ -55,10 +58,14 @@ object Notifications {
         )
         val n = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_volta)
-            .setContentTitle("Volta ${update.version} is available")
-            .setContentText("Tap to download and update.")
+            .setContentTitle("Volta ${update.version} is here ⚡")
+            .setContentText("Tap to update — it only takes a moment.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(releaseSummary(update)))
             .setContentIntent(download)
-            .addAction(0, "Download", download)
+            .addAction(0, "Update now", download)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .build()
         post(context, ID_UPDATE, n)
@@ -71,9 +78,11 @@ object Notifications {
         )
         val n = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_volta)
-            .setContentTitle("Volta ${update.version} downloaded")
+            .setContentTitle("Volta ${update.version} is ready")
             .setContentText("Tap to install.")
             .setContentIntent(install)
+            .addAction(0, "Install", install)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
         post(context, ID_UPDATE, n)
@@ -106,6 +115,15 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
+
+    /** First few lines of the release notes, cleaned of markdown, for the notification. */
+    fun releaseSummary(update: AppUpdate): String {
+        val lines = update.notes.lines()
+            .map { it.trim().removePrefix("*").removePrefix("-").removePrefix("#").trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("http") && !it.contains("Full Changelog") && !it.startsWith("What's Changed") }
+            .take(3)
+        return if (lines.isEmpty()) "Tap to update — it only takes a moment." else lines.joinToString("\n")
+    }
 
     @SuppressLint("MissingPermission")
     fun post(context: Context, id: Int, notification: Notification) {

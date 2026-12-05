@@ -78,6 +78,13 @@ class Updater(private val context: Context) {
         }
     }
 
+    /** Hides the in-app pop-up for this version (the banner and notification remain). */
+    fun dismissPopup(version: String) {
+        prefs.edit().putString(KEY_POPUP_DISMISSED, version).apply()
+    }
+
+    fun popupDismissed(version: String): Boolean = prefs.getString(KEY_POPUP_DISMISSED, null) == version
+
     /** Starts the download; DownloadManager shows its own progress notification. */
     fun download() {
         val update = when (val s = _state.value) {
@@ -204,7 +211,7 @@ class Updater(private val context: Context) {
 
     companion object {
         private const val APK_MIME = "application/vnd.android.package-archive"
-        private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+        private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
         private const val KEY_LAST_CHECK = "lastCheck"
         private const val KEY_NOTIFIED = "notifiedVersion"
         private const val KEY_DOWNLOAD_ID = "downloadId"
@@ -212,6 +219,7 @@ class Updater(private val context: Context) {
         private const val KEY_NOTES = "notes"
         private const val KEY_URL = "url"
         private const val KEY_READY = "ready"
+        private const val KEY_POPUP_DISMISSED = "popupDismissed"
 
         /** "0.10.2" > "0.9.9". Non-numeric parts are ignored. */
         fun compareVersions(a: String, b: String): Int {
