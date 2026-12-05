@@ -7,6 +7,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,12 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -28,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.volta.AppContainer
 import app.volta.R
+import app.volta.data.db.ChargeSession
 import app.volta.ui.components.AmbientBackground
 import app.volta.ui.components.GlassTabBar
 import app.volta.ui.components.TabItem
@@ -35,6 +42,8 @@ import app.volta.ui.screens.AlarmsScreen
 import app.volta.ui.screens.HealthScreen
 import app.volta.ui.screens.HistoryScreen
 import app.volta.ui.screens.NowScreen
+import app.volta.ui.screens.SessionSheet
+import app.volta.ui.screens.SettingsScreen
 import app.volta.ui.screens.StandbyScreen
 import app.volta.ui.screens.stateColor
 import app.volta.ui.theme.Volta
@@ -58,12 +67,24 @@ fun VoltaRoot(container: AppContainer) {
     val snapshot by container.monitor.snapshot.collectAsStateWithLifecycle()
     val watts by container.monitor.wattHistory.collectAsStateWithLifecycle()
     val alarmSettings by container.alarms.settings.collectAsStateWithLifecycle()
+    val appSettings by container.settings.settings.collectAsStateWithLifecycle()
     val updateState by container.updater.state.collectAsStateWithLifecycle()
+    val screenOn by container.usage.screenOnMs.collectAsStateWithLifecycle()
+    val lastCycle by container.usage.lastCycleScreenOnMs.collectAsStateWithLifecycle()
+
     val sessionsFlow = remember { container.database.sessions().observeRecent(200) }
     val sessions by sessionsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val healthFlow = remember { container.database.samples().observeHealth() }
+    val health by healthFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    var chartNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val levelsFlow = remember(chartNow / 600_000L) { container.database.samples().observeLevels(chartNow - 24 * 3_600_000L) }
+    val levels by levelsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var standby by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var openSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val openSession: ChargeSession? = sessions.firstOrNull { it.id == openSessionId }
 
     // Live updates once a second while Volta is on screen.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -71,6 +92,7 @@ fun VoltaRoot(container: AppContainer) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 container.monitor.refresh()
+                chartNow = System.currentTimeMillis()
                 delay(1000)
             }
         }
@@ -85,11 +107,11 @@ fun VoltaRoot(container: AppContainer) {
     }
 
     BackHandler(enabled = standby) { standby = false }
-    BackHandler(enabled = !standby && tab != 0) { tab = 0 }
+    BackHandler(enabled = !standby && openSessionId != null) { openSessionId = null }
+    BackHandler(enabled = !standby && openSessionId == null && showSettings) { showSettings = false }
+    BackHandler(enabled = !standby && openSessionId == null && !showSettings && tab != 0) { tab = 0 }
 
-    val glow = stateColor(snapshot, c)
-
-    AmbientBackground(glow = glow, modifier = Modifier.fillMaxSize()) {
+    AmbientBackground(glow = stateColor(snapshot, c), modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
@@ -99,12 +121,24 @@ fun VoltaRoot(container: AppContainer) {
             label = "tabs",
         ) { page ->
             when (page) {
-                0 -> NowScreen(snapshot, watts, updateState) {
-                    haptics.confirm()
-                    if (updateState is UpdateState.Ready) container.updater.install() else container.updater.download()
-                }
-                1 -> HistoryScreen(sessions)
-                2 -> HealthScreen(snapshot, sessions)
+                0 -> NowScreen(
+                    s = snapshot,
+                    watts = watts,
+                    update = updateState,
+                    onUpdate = {
+                        haptics.confirm()
+                        if (updateState is UpdateState.Ready) container.updater.install() else container.updater.download()
+                    },
+                    screenOnMs = screenOn,
+                    lastCycleScreenOnMs = lastCycle,
+                    chargeLimitOn = alarmSettings.chargeLimitOn,
+                    chargeLimit = alarmSettings.chargeLimit,
+                    onToggleLimit = { container.alarms.update { it.copy(chargeLimitOn = !it.chargeLimitOn) } },
+                    onStandby = { standby = true },
+                    onSettings = { showSettings = true },
+                )
+                1 -> HistoryScreen(sessions, levels, chartNow) { openSessionId = it.id }
+                2 -> HealthScreen(snapshot, sessions, health)
                 else -> AlarmsScreen(alarmSettings) { transform -> container.alarms.update(transform) }
             }
         }
@@ -122,11 +156,35 @@ fun VoltaRoot(container: AppContainer) {
         )
 
         AnimatedVisibility(
+            visible = showSettings,
+            enter = slideInHorizontally(VoltaMotion.snappy<IntOffset>()) { it } + fadeIn(tween(200)),
+            exit = slideOutHorizontally(VoltaMotion.snappy<IntOffset>()) { it } + fadeOut(tween(180)),
+        ) {
+            SettingsScreen(
+                settings = appSettings,
+                level = snapshot?.level ?: 57,
+                onChange = { container.settings.update(it) },
+                onBack = { showSettings = false },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = openSession != null,
+            enter = fadeIn(tween(200)) + slideInVertically(VoltaMotion.snappy<IntOffset>()) { it / 3 },
+            exit = fadeOut(tween(180)) + slideOutVertically(VoltaMotion.snappy<IntOffset>()) { it / 3 },
+        ) {
+            // Keep showing the last opened session while the sheet animates out.
+            val last = remember { mutableStateOf<ChargeSession?>(null) }
+            if (openSession != null) last.value = openSession
+            last.value?.let { SessionSheet(it) { openSessionId = null } }
+        }
+
+        AnimatedVisibility(
             visible = standby,
             enter = fadeIn(tween(380)),
             exit = fadeOut(tween(260)),
         ) {
-            StandbyScreen(snapshot, c.accent) { standby = false }
+            StandbyScreen(snapshot, appSettings, c.accent) { standby = false }
         }
     }
 }

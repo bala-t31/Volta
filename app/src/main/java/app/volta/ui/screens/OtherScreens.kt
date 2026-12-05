@@ -1,10 +1,13 @@
 package app.volta.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,27 +21,39 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.volta.R
 import app.volta.alarms.AlarmSettings
 import app.volta.data.BatterySnapshot
 import app.volta.data.PlugType
 import app.volta.data.db.ChargeSession
+import app.volta.data.db.HealthSample
+import app.volta.data.db.LevelSample
 import app.volta.ui.components.IconBadge
+import app.volta.ui.components.LevelChart
 import app.volta.ui.components.Ring
 import app.volta.ui.components.SectionLabel
+import app.volta.ui.components.TrendChart
 import app.volta.ui.components.VoltaCard
 import app.volta.ui.components.VoltaSlider
 import app.volta.ui.components.VoltaSwitch
+import app.volta.ui.components.pressable
 import app.volta.ui.theme.Volta
 import app.volta.ui.theme.VoltaType
 import app.volta.util.Format
+import app.volta.util.rememberHaptics
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -47,11 +62,46 @@ import java.util.Locale
 // ---------------- History ----------------
 
 @Composable
-fun HistoryScreen(sessions: List<ChargeSession>) {
+fun HistoryScreen(
+    sessions: List<ChargeSession>,
+    levels: List<LevelSample>,
+    now: Long,
+    onOpen: (ChargeSession) -> Unit,
+) {
     val c = Volta.colors
     val finished = sessions.filter { !it.isActive }
     val subtitle = if (finished.isEmpty()) null else "${finished.size} charge sessions"
     ScreenList(title = "History", subtitle = subtitle) {
+        item(key = "chart") {
+            VoltaCard(Modifier.fillMaxWidth()) {
+                Text("BATTERY · LAST 24 HOURS", style = VoltaType.label, color = c.textSecondary)
+                Spacer(Modifier.height(14.dp))
+                if (levels.size < 2) {
+                    Box(Modifier.fillMaxWidth().height(130.dp), contentAlignment = Alignment.Center) {
+                        Text("Your battery graph builds up as Volta runs.", style = VoltaType.caption, color = c.textSecondary)
+                    }
+                } else {
+                    LevelChart(
+                        points = levels.map { it.time to it.level },
+                        charging = levels.map { it.charging },
+                        from = now - 24 * 3_600_000L,
+                        to = now,
+                        accent = c.accent,
+                        neutral = c.textSecondary,
+                        grid = c.separator,
+                        modifier = Modifier.fillMaxWidth().height(130.dp),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("24h ago", style = VoltaType.caption, color = c.textTertiary, modifier = Modifier.weight(1f))
+                    Dot(c.accent); Text(" Charging   ", style = VoltaType.caption, color = c.textSecondary)
+                    Dot(c.textSecondary); Text(" On battery", style = VoltaType.caption, color = c.textSecondary)
+                    Text("Now", style = VoltaType.caption, color = c.textTertiary, modifier = Modifier.weight(1f).padding(start = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+            }
+        }
+        item(key = "sessionsLabel") { SectionLabel("CHARGE SESSIONS") }
         if (sessions.isEmpty()) {
             item(key = "empty") {
                 VoltaCard(Modifier.fillMaxWidth()) {
@@ -66,9 +116,14 @@ fun HistoryScreen(sessions: List<ChargeSession>) {
             }
         }
         items(sessions, key = { it.id }) { session ->
-            SessionCard(session, Modifier.animateItem())
+            SessionCard(session, Modifier.animateItem().pressable(pressedScale = 0.98f) { onOpen(session) })
         }
     }
+}
+
+@Composable
+private fun Dot(color: Color) {
+    Box(Modifier.size(8.dp).clip(CircleShape).background(color))
 }
 
 @Composable
@@ -104,7 +159,7 @@ private fun SessionCard(s: ChargeSession, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MiniStat(label: String, value: String) {
+internal fun MiniStat(label: String, value: String) {
     val c = Volta.colors
     Column {
         Text(label, style = VoltaType.caption, color = c.textTertiary)
@@ -112,7 +167,7 @@ private fun MiniStat(label: String, value: String) {
     }
 }
 
-private fun relativeDate(time: Long): String {
+internal fun relativeDate(time: Long): String {
     val then = Calendar.getInstance().apply { timeInMillis = time }
     val now = Calendar.getInstance()
     val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(time))
@@ -127,20 +182,38 @@ private fun relativeDate(time: Long): String {
 
 // ---------------- Health ----------------
 
+private val Tips = listOf(
+    "Avoid 0%" to "Letting the battery drain completely stresses the cells. Charge before it drops below 15%.",
+    "80% is the sweet spot" to "Lithium-ion ages fastest when held at 100%. Unplugging around 80% can noticeably extend its life.",
+    "Heat is the enemy" to "Charging above 40°C wears the battery faster. Take the case off if the phone gets hot.",
+    "Don't game while charging" to "Heavy use while charging makes heat from both ends. Let it charge in peace when you can.",
+    "Fast charging is fine" to "Modern phones slow down fast charging near full. What hurts more is heat, not watts.",
+    "Overnight charging" to "If you charge overnight, turn on your phone's adaptive or optimized charging setting.",
+    "Short top-ups are good" to "Many small charges between 30% and 80% are gentler than full 0–100% cycles.",
+    "Use a good cable" to "Worn cables cause unstable power. If Volta warns about unstable charging, swap the cable.",
+    "Cold slows everything" to "Below 5°C the battery reports less charge and drains faster. It recovers once warm.",
+    "Storing a phone?" to "Leave it around 50% and power it off. Storing at 100% or 0% ages the battery.",
+    "Wireless runs warmer" to "Wireless charging is convenient but warmer. Cables are kinder for daily charging.",
+    "Screen is the big spender" to "Brightness and screen-on time cost the most. Dark mode helps on OLED screens.",
+)
+
 @Composable
-fun HealthScreen(s: BatterySnapshot?, sessions: List<ChargeSession>) {
+fun HealthScreen(s: BatterySnapshot?, sessions: List<ChargeSession>, health: List<HealthSample>) {
     val c = Volta.colors
+    val haptics = rememberHaptics()
+    var tip by rememberSaveable { mutableIntStateOf((System.currentTimeMillis() / 86_400_000L % Tips.size).toInt()) }
+
     ScreenList(title = "Health", subtitle = "How your battery is aging") {
         item(key = "health") {
             val pct = s?.estimatedHealthPercent
             VoltaCard(Modifier.fillMaxWidth(), padding = 22.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                         Ring(
                             progress = (pct ?: 0) / 100f,
                             color = healthColor(pct),
                             track = c.fillMuted,
-                            modifier = Modifier.size(92.dp),
+                            modifier = Modifier.size(96.dp),
                             width = 8f,
                         )
                         Text(pct?.let { "$it%" } ?: "—", style = VoltaType.title, color = c.textPrimary)
@@ -163,6 +236,33 @@ fun HealthScreen(s: BatterySnapshot?, sessions: List<ChargeSession>) {
             }
         }
 
+        item(key = "trend") {
+            VoltaCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("HEALTH OVER TIME", style = VoltaType.label, color = c.textSecondary, modifier = Modifier.weight(1f))
+                    if (health.isNotEmpty()) {
+                        Text("${health.size} day${if (health.size == 1) "" else "s"}", style = VoltaType.caption, color = c.textSecondary)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                val values = health.map { (it.healthPercent ?: 0).toFloat() }.takeIf { v -> v.all { it > 0f } }
+                    ?: health.map { it.capacityMah.toFloat() }
+                if (values.size < 2) {
+                    Box(Modifier.fillMaxWidth().height(90.dp), contentAlignment = Alignment.Center) {
+                        Text("Volta records one reading a day. Check back in a few days.", style = VoltaType.caption, color = c.textSecondary)
+                    }
+                } else {
+                    TrendChart(values, c.accent, c.separator, Modifier.fillMaxWidth().height(90.dp))
+                    Spacer(Modifier.height(8.dp))
+                    val first = health.first(); val last = health.last()
+                    Text(
+                        "${Format.number(first.capacityMah)} → ${Format.number(last.capacityMah)} mAh",
+                        style = VoltaType.caption, color = c.textSecondary,
+                    )
+                }
+            }
+        }
+
         item(key = "facts") {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FactCard("Cycles", s?.cycleCount?.let { Format.number(it) } ?: "—", Modifier.weight(1f))
@@ -176,12 +276,12 @@ fun HealthScreen(s: BatterySnapshot?, sessions: List<ChargeSession>) {
             .map { (name, list) -> Triple(name, list.map { it.avgWatts }.average().toFloat(), list.size) }
             .sortedByDescending { it.second }
 
-        item(key = "rankLabel") { SectionLabel("Charger ranking") }
+        item(key = "rankLabel") { SectionLabel("CHARGER RANKING") }
         item(key = "ranking") {
             VoltaCard(Modifier.fillMaxWidth()) {
                 if (ranking.isEmpty()) {
                     Text(
-                        "Charge a few times and your chargers will be ranked by real speed here.",
+                        "Charge a few times and your chargers will be ranked by real speed here. Tap a session in History to name its charger.",
                         style = VoltaType.caption,
                         color = c.textSecondary,
                     )
@@ -203,6 +303,39 @@ fun HealthScreen(s: BatterySnapshot?, sessions: List<ChargeSession>) {
                                     .background(if (i == 0) c.accent else c.textTertiary),
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        item(key = "tipLabel") { SectionLabel("DID YOU KNOW?") }
+        item(key = "tip") {
+            VoltaCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+                Row(verticalAlignment = Alignment.Top) {
+                    IconBadge(R.drawable.ic_bulb, c.accent)
+                    Spacer(Modifier.width(14.dp))
+                    AnimatedContent(
+                        targetState = tip,
+                        transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(140)) },
+                        label = "tip",
+                        modifier = Modifier.weight(1f),
+                    ) { i ->
+                        Column {
+                            Text(Tips[i].first, style = VoltaType.bodyStrong, color = c.textPrimary)
+                            Spacer(Modifier.height(4.dp))
+                            Text(Tips[i].second, style = VoltaType.caption, color = c.textSecondary)
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(c.fillMuted)
+                            .pressable(pressedScale = 0.88f, onPress = { haptics.tick() }) { tip = (tip + 1) % Tips.size },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_refresh), "Next tip", tint = c.textPrimary, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -237,48 +370,51 @@ private fun healthColor(pct: Int?): Color {
 fun AlarmsScreen(settings: AlarmSettings, onChange: ((AlarmSettings) -> AlarmSettings) -> Unit) {
     val c = Volta.colors
     ScreenList(title = "Alarms", subtitle = "Gentle nudges that protect your battery") {
+        item(key = "chargeLabel") { SectionLabel("CHARGE ALARMS") }
         item(key = "limit") {
             AlarmCard(
-                icon = R.drawable.ic_bolt,
-                tint = c.accent,
-                title = "Charge limit",
-                description = "Alert when charging reaches ${settings.chargeLimit}%",
-                enabled = settings.chargeLimitOn,
-                onToggle = { on -> onChange { it.copy(chargeLimitOn = on) } },
-                value = settings.chargeLimit,
-                range = 50..100,
-                step = 5,
-                valueLabel = "${settings.chargeLimit}%",
+                icon = R.drawable.ic_bolt, tint = c.accent,
+                title = "Healthy charge", description = "Alert when charging reaches ${settings.chargeLimit}%",
+                enabled = settings.chargeLimitOn, onToggle = { on -> onChange { it.copy(chargeLimitOn = on) } },
+                value = settings.chargeLimit, range = 50..100, step = 5, valueLabel = "${settings.chargeLimit}%",
                 onValue = { v -> onChange { it.copy(chargeLimit = v) } },
             )
         }
+        item(key = "slow") {
+            AlarmCard(
+                icon = R.drawable.ic_trend_down, tint = c.warning,
+                title = "Slow charge", description = "Alert if a charger delivers under ${settings.slowWatts} W",
+                enabled = settings.slowOn, onToggle = { on -> onChange { it.copy(slowOn = on) } },
+                value = settings.slowWatts, range = 2..15, step = 1, valueLabel = "${settings.slowWatts} W",
+                onValue = { v -> onChange { it.copy(slowWatts = v) } },
+            )
+        }
+        item(key = "dischargeLabel") { SectionLabel("DISCHARGE ALARMS") }
         item(key = "low") {
             AlarmCard(
-                icon = R.drawable.ic_bell,
-                tint = c.warning,
-                title = "Low battery",
-                description = "Alert when battery drops to ${settings.lowLevel}%",
-                enabled = settings.lowOn,
-                onToggle = { on -> onChange { it.copy(lowOn = on) } },
-                value = settings.lowLevel,
-                range = 5..50,
-                step = 5,
-                valueLabel = "${settings.lowLevel}%",
+                icon = R.drawable.ic_bell, tint = c.warning,
+                title = "Low battery", description = "Alert when battery drops to ${settings.lowLevel}%",
+                enabled = settings.lowOn, onToggle = { on -> onChange { it.copy(lowOn = on) } },
+                value = settings.lowLevel, range = 5..50, step = 5, valueLabel = "${settings.lowLevel}%",
                 onValue = { v -> onChange { it.copy(lowLevel = v) } },
             )
         }
+        item(key = "drain") {
+            AlarmCard(
+                icon = R.drawable.ic_phone, tint = c.warning,
+                title = "Fast drain", description = "Alert if it drains over ${settings.drainRate}%/hour with the screen off",
+                enabled = settings.drainOn, onToggle = { on -> onChange { it.copy(drainOn = on) } },
+                value = settings.drainRate, range = 2..20, step = 1, valueLabel = "${settings.drainRate}%/h",
+                onValue = { v -> onChange { it.copy(drainRate = v) } },
+            )
+        }
+        item(key = "safetyLabel") { SectionLabel("SAFETY ALARMS") }
         item(key = "hot") {
             AlarmCard(
-                icon = R.drawable.ic_thermo,
-                tint = c.danger,
-                title = "High temperature",
-                description = "Alert when the battery reaches ${settings.hotTemp}°C",
-                enabled = settings.hotOn,
-                onToggle = { on -> onChange { it.copy(hotOn = on) } },
-                value = settings.hotTemp,
-                range = 35..50,
-                step = 1,
-                valueLabel = "${settings.hotTemp}°C",
+                icon = R.drawable.ic_thermo, tint = c.danger,
+                title = "High temperature", description = "Alert when the battery reaches ${settings.hotTemp}°C",
+                enabled = settings.hotOn, onToggle = { on -> onChange { it.copy(hotOn = on) } },
+                value = settings.hotTemp, range = 35..50, step = 1, valueLabel = "${settings.hotTemp}°C",
                 onValue = { v -> onChange { it.copy(hotTemp = v) } },
             )
         }
@@ -328,7 +464,7 @@ private fun AlarmCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     VoltaSlider(value, range, step, onValue, Modifier.weight(1f), accent = tint)
                     Spacer(Modifier.width(14.dp))
-                    Text(valueLabel, style = VoltaType.subhead, color = c.textPrimary, modifier = Modifier.width(52.dp))
+                    Text(valueLabel, style = VoltaType.subhead, color = c.textPrimary, modifier = Modifier.width(56.dp))
                 }
             }
         }

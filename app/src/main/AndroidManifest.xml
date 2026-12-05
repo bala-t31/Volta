@@ -48,6 +48,29 @@
             </intent-filter>
         </receiver>
 
+        <service
+            android:name=".tile.BatteryTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_volta"
+            android:label="Volta"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".widget.VoltaWidgetReceiver"
+            android:exported="true"
+            android:label="Volta">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/volta_widget_info" />
+        </receiver>
+
         <receiver
             android:name=".update.UpdateActionReceiver"
             android:exported="false" />

@@ -9,6 +9,7 @@ import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
+import app.volta.data.HapticsConfig
 
 /**
  * Crisp "tap" haptics only. Never Vibrator.vibrate(ms) — that's the cheap buzz.
@@ -30,7 +31,7 @@ class Haptics(private val view: View) {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
             vibrator?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK) == true
 
-    var enabled: Boolean = true
+    private val enabled: Boolean get() = HapticsConfig.enabled
 
     /** Tab switch, picker step. */
     fun tick() = perform(HapticFeedbackConstants.CLOCK_TICK)

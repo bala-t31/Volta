@@ -252,3 +252,76 @@ private fun TabButton(tab: TabItem, selected: Boolean, modifier: Modifier, onCli
         Text(tab.label, style = VoltaType.tabLabel, color = tint)
     }
 }
+
+/** Round glass button with an icon — used for the quick controls and top bar. */
+@Composable
+fun GlassIconButton(
+    icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 48.dp,
+    tint: Color = Volta.colors.textPrimary,
+    active: Boolean = false,
+) {
+    val c = Volta.colors
+    val haptics = rememberHaptics()
+    val bg by animateColorAsState(if (active) c.accent else Color.Transparent, label = "glassBtn")
+    val fg by animateColorAsState(if (active) c.onAccent else tint, label = "glassBtnFg")
+    Box(
+        modifier
+            .size(size)
+            .glassSurface(CircleShape)
+            .background(bg, CircleShape)
+            .pressable(pressedScale = 0.9f, onPress = { haptics.click() }, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription, tint = fg, modifier = Modifier.size(size * 0.42f))
+    }
+}
+
+/** iOS-style segmented control with a sliding glass thumb. */
+@Composable
+fun SegmentedControl(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Volta.colors
+    val haptics = rememberHaptics()
+    val position by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f), label = "seg")
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(c.fillMuted.copy(alpha = if (c.isDark) 0.7f else 1f))
+            .padding(3.dp),
+    ) {
+        val w = maxWidth / options.size
+        Box(
+            Modifier
+                .offset { IntOffset((w * position).roundToPx(), 0) }
+                .width(w)
+                .fillMaxHeight()
+                .shadow(3.dp, CircleShape)
+                .background(if (c.isDark) Color(0xFF636366) else Color.White, CircleShape),
+        )
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { i, label ->
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(remember { MutableInteractionSource() }, indication = null) {
+                            if (i != selected) { haptics.tick(); onSelect(i) }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, style = VoltaType.subhead, color = c.textPrimary)
+                }
+            }
+        }
+    }
+}

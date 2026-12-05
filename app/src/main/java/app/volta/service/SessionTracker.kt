@@ -16,7 +16,8 @@ class SessionTracker(private val dao: ChargeSessionDao) {
         active = dao.getActive()
     }
 
-    suspend fun onSnapshot(s: BatterySnapshot) {
+    /** [screenOnBeforeMs] is the screen time of the discharge that just ended, when a charge starts. */
+    suspend fun onSnapshot(s: BatterySnapshot, screenOnBeforeMs: Long?) {
         val current = active
 
         if (!s.isPluggedIn) {
@@ -31,6 +32,8 @@ class SessionTracker(private val dao: ChargeSessionDao) {
                 endLevel = s.level,
                 plugType = s.plug.name,
                 maxTempC = s.temperatureC,
+                avgTempC = s.temperatureC,
+                screenOnBeforeMs = screenOnBeforeMs ?: 0L,
             )
             active = fresh.copy(id = dao.insert(fresh))
             lastSampleAt = s.timestamp
@@ -44,27 +47,39 @@ class SessionTracker(private val dao: ChargeSessionDao) {
         val addedMah = if (s.currentMa > 0) s.currentMa * dtMs / 3_600_000f else 0f
         val n = current.sampleCount + 1
 
+        // Welford's running mean/variance for power stability.
+        val delta = s.watts - current.avgWatts
+        val mean = current.avgWatts + delta / n
+        val m2 = current.wattM2 + delta * (s.watts - mean)
+
         val updated = current.copy(
             endLevel = s.level,
             chargedMah = current.chargedMah + addedMah,
             peakWatts = max(current.peakWatts, s.watts),
-            avgWatts = current.avgWatts + (s.watts - current.avgWatts) / n,
+            avgWatts = mean,
+            wattM2 = m2,
             sampleCount = n,
             maxTempC = max(current.maxTempC, s.temperatureC),
+            avgTempC = current.avgTempC + (s.temperatureC - current.avgTempC) / n,
         )
         active = updated
 
         if (s.timestamp - lastWriteAt >= 15_000) {
             lastWriteAt = s.timestamp
-            dao.update(updated)
+            // Don't overwrite a charger name the user typed meanwhile.
+            val named = updated.copy(chargerName = dao.getActive()?.chargerName ?: updated.chargerName)
+            active = named
+            dao.update(named)
         }
     }
 
     private suspend fun close(session: ChargeSession, s: BatterySnapshot) {
         active = null
         lastSampleAt = 0
-        val finished = session.copy(endTime = s.timestamp, endLevel = s.level)
-        val tooShort = finished.endTime!! - finished.startTime < 60_000 && finished.gainedPercent <= 0
+        // Keep a name the user may have set while charging.
+        val latestName = dao.getActive()?.takeIf { it.id == session.id }?.chargerName ?: session.chargerName
+        val finished = session.copy(endTime = s.timestamp, endLevel = s.level, chargerName = latestName)
+        val tooShort = s.timestamp - finished.startTime < 60_000 && finished.gainedPercent <= 0
         if (tooShort) dao.delete(finished) else dao.update(finished)
     }
 }

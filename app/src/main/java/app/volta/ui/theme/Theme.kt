@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -34,6 +35,7 @@ data class VoltaColors(
     val glassShadow: Color,
     val tabIndicator: Color,
     val accent: Color,
+    val onAccent: Color,
     val warning: Color,
     val danger: Color,
     val calmGlow: Color,
@@ -52,7 +54,8 @@ val LightVolta = VoltaColors(
     glassStroke = Color(0xB3FFFFFF),
     glassShadow = Color(0x33000000),
     tabIndicator = Color(0x14000000),
-    accent = Color(0xFF28C04F),
+    accent = Color(0xFF1FA347),
+    onAccent = Color.White,
     warning = Color(0xFFFF9500),
     danger = Color(0xFFFF3B30),
     calmGlow = Color(0xFF7D8FB3),
@@ -61,7 +64,7 @@ val LightVolta = VoltaColors(
 val DarkVolta = VoltaColors(
     isDark = true,
     background = Color(0xFF000000),
-    card = Color(0xFF1C1C1E),
+    card = Color(0xFF141416),
     textPrimary = Color(0xFFF5F5F7),
     textSecondary = Color(0xFF8E8E93),
     textTertiary = Color(0xFF48484A),
@@ -72,12 +75,26 @@ val DarkVolta = VoltaColors(
     glassShadow = Color(0x80000000),
     tabIndicator = Color(0x29FFFFFF),
     accent = Color(0xFF32D74B),
+    onAccent = Color(0xFF03140A),
     warning = Color(0xFFFF9F0A),
     danger = Color(0xFFFF453A),
     calmGlow = Color(0xFF4A5A7A),
 )
 
 val LocalVoltaColors = staticCompositionLocalOf { LightVolta }
+
+/** Accent choices. Each has a bright dark-mode tone and a deeper light-mode tone. */
+data class AccentOption(val name: String, val dark: Color, val light: Color)
+
+val AccentOptions = listOf(
+    AccentOption("Volta", Color(0xFF32D74B), Color(0xFF1FA347)),
+    AccentOption("Crimson", Color(0xFFFF3B47), Color(0xFFE0192B)),
+    AccentOption("Electric", Color(0xFF0A84FF), Color(0xFF007AFF)),
+    AccentOption("Solar", Color(0xFFFFC21A), Color(0xFFD99A00)),
+    AccentOption("Violet", Color(0xFFBF5AF2), Color(0xFF9F44D3)),
+    AccentOption("Ice", Color(0xFF64D2FF), Color(0xFF0A95C8)),
+    AccentOption("Titanium", Color(0xFFE5E5EA), Color(0xFF3A3A3C)),
+)
 
 object Volta {
     val colors: VoltaColors
@@ -91,6 +108,8 @@ object Volta {
 object VoltaType {
     private const val TABULAR = "tnum"
 
+    val heroThin = TextStyle(fontSize = 112.sp, lineHeight = 112.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-6).sp, fontFeatureSettings = TABULAR)
+    val label = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
     val hero = TextStyle(fontSize = 80.sp, lineHeight = 84.sp, fontWeight = FontWeight.Bold, letterSpacing = (-3.5).sp, fontFeatureSettings = TABULAR)
     val clock = TextStyle(fontSize = 120.sp, lineHeight = 124.sp, fontWeight = FontWeight.Light, letterSpacing = (-5).sp, fontFeatureSettings = TABULAR)
     val largeTitle = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
@@ -126,9 +145,16 @@ object VoltaMotion {
 @Composable
 fun VoltaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accentIndex: Int = 0,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkVolta else LightVolta
+    val option = AccentOptions.getOrElse(accentIndex) { AccentOptions[0] }
+    val base = if (darkTheme) DarkVolta else LightVolta
+    val accent = if (darkTheme) option.dark else option.light
+    val colors = base.copy(
+        accent = accent,
+        onAccent = if (accent.luminance() > 0.55f) Color(0xFF0B0B0F) else Color.White,
+    )
     val scheme = if (darkTheme) {
         darkColorScheme(primary = colors.accent, background = colors.background, surface = colors.card)
     } else {

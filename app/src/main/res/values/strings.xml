@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Volta</string>
+    <string name="widget_description">Battery level, status and health at a glance</string>
 </resources>
