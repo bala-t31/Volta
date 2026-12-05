@@ -39,9 +39,9 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           chmod +x gradlew
           ./gradlew assembleRelease -PversionName="$VERSION" -PversionCode="$((100 + GITHUB_RUN_NUMBER))"
-          cp app/build/outputs/apk/release/app-release.apk "Volta-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk Volta.apk
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: Volta-*.apk
+          files: Volta.apk
           generate_release_notes: true
