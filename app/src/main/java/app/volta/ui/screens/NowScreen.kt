@@ -29,6 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import android.content.Intent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import android.net.Uri
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -218,9 +222,23 @@ fun DeveloperCard() {
     val context = LocalContext.current
     val haptics = rememberHaptics()
     VoltaCard(Modifier.fillMaxWidth().padding(top = 12.dp), padding = 20.dp) {
-        Text("Made with ♥ by", style = VoltaType.caption, color = c.textSecondary)
-        Text("Tanmoy", style = VoltaType.title, color = c.textPrimary)
-        Text("@bala_t31 · Volta ${BuildConfig.VERSION_NAME}", style = VoltaType.caption, color = c.textSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(R.drawable.developer),
+                contentDescription = "Tanmoy, developer of Volta",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, c.accent, CircleShape),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Made with ♥ by", style = VoltaType.caption, color = c.textSecondary)
+                Text("Tanmoy", style = VoltaType.title, color = c.textPrimary)
+                Text("@bala_t31 · Volta ${BuildConfig.VERSION_NAME}", style = VoltaType.caption, color = c.textSecondary)
+            }
+        }
         Spacer(Modifier.height(14.dp))
         Box(
             Modifier
