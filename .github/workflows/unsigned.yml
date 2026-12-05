@@ -1,0 +1,32 @@
+# Push a tag like build-0.1.0 → builds an UNSIGNED release APK and attaches it to a
+# pre-release, so it can be signed locally with the release key and re-published.
+name: Unsigned build
+
+on:
+  push:
+    tags: ["build-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build unsigned release APK
+        run: |
+          VERSION="${GITHUB_REF_NAME#build-}"
+          chmod +x gradlew
+          ./gradlew assembleRelease -PversionName="$VERSION" -PversionCode="$((100 + GITHUB_RUN_NUMBER))"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk Volta-unsigned.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: Volta-unsigned.apk
+          prerelease: true
+          name: "Unsigned build ${{ github.ref_name }}"
