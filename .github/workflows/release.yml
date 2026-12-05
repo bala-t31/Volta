@@ -1,0 +1,47 @@
+# Push a tag like v0.2.0 → this builds a signed APK and publishes a GitHub Release.
+# Installed copies of Volta see the new release, notify the user and update themselves.
+#
+# Repo secrets needed (Settings → Secrets and variables → Actions):
+#   KEYSTORE_BASE64     base64 of the release .jks file
+#   KEYSTORE_PASSWORD   keystore password (also the key password; alias is "volta")
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore signing key
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/volta.jks"
+
+      - name: Build signed APK
+        env:
+          VOLTA_KEYSTORE_PATH: ${{ runner.temp }}/volta.jks
+          VOLTA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          VOLTA_KEY_ALIAS: volta
+          VOLTA_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          chmod +x gradlew
+          ./gradlew assembleRelease -PversionName="$VERSION" -PversionCode="$((100 + GITHUB_RUN_NUMBER))"
+          cp app/build/outputs/apk/release/app-release.apk "Volta-$VERSION.apk"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: Volta-*.apk
+          generate_release_notes: true
