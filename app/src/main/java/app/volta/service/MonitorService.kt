@@ -37,6 +37,10 @@ class MonitorService : LifecycleService() {
     }
     private var lastTitle = ""
     private var lastText = ""
+    private var lastNotifLevel = -1
+    private var lastNotifPlugged: Boolean? = null
+    private var lastNotifLive: Boolean? = null
+    private var lastNotifAt = 0L
 
     private var lastSampleLevel = -1
     private var lastSamplePlugged: Boolean? = null
@@ -112,12 +116,20 @@ class MonitorService : LifecycleService() {
                         runCatching { samples.pruneLevels(s.timestamp - 30L * 24 * 3_600_000L) }
                     }
 
-                    // Live notification (only when its text changes).
+                    // Live notification: refresh right away when the % or charging state changes,
+                    // otherwise at most once a minute — no constant flicker.
+                    val live = c.settings.settings.value.liveNotification
                     val title = Notifications.statusTitle(s)
                     val text = Notifications.statusText(s)
-                    if (title != lastTitle || text != lastText) {
+                    val stateChanged = s.level != lastNotifLevel || s.isPluggedIn != lastNotifPlugged || live != lastNotifLive
+                    val due = s.timestamp - lastNotifAt >= 60_000L
+                    if (stateChanged || (live && due && (title != lastTitle || text != lastText))) {
                         lastTitle = title
                         lastText = text
+                        lastNotifLevel = s.level
+                        lastNotifPlugged = s.isPluggedIn
+                        lastNotifLive = live
+                        lastNotifAt = s.timestamp
                         Notifications.post(this@MonitorService, Notifications.ID_STATUS, Notifications.status(this@MonitorService, s))
                     }
 

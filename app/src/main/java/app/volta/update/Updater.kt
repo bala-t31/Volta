@@ -99,7 +99,7 @@ class Updater(private val context: Context) {
             .setTitle("Volta ${update.version}")
             .setDescription("Downloading update")
             .setMimeType(APK_MIME)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, file.name)
         val id = context.getSystemService(DownloadManager::class.java).enqueue(request)
         prefs.edit().putLong(KEY_DOWNLOAD_ID, id).apply()

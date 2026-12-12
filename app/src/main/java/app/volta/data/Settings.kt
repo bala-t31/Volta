@@ -11,12 +11,23 @@ enum class MeterStyle(val label: String) {
     Plain("Plain"), Ring("Ring"), Ticks("Ticks"), Segments("Segments"), Wavy("Wavy"), Liquid("Liquid")
 }
 
+enum class ClockStyle(val label: String) { Thin("Thin"), Bold("Bold"), Flip("Flip"), Neon("Neon") }
+
+enum class NightMode(val label: String) { Off("Off"), Auto("Auto"), Always("Always") }
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.System,
     val accent: Int = 0,
     val haptics: Boolean = true,
     val monitoring: Boolean = true,
+    // Notifications
+    val liveNotification: Boolean = true,
+    val quietHours: Boolean = true,
     // Standby
+    val clockStyle: ClockStyle = ClockStyle.Thin,
+    val nightMode: NightMode = NightMode.Auto,
+    val landscape: Boolean = true,
+    val autoStandby: Boolean = false,
     val meter: MeterStyle = MeterStyle.Ring,
     val showClock: Boolean = true,
     val clockSize: Int = 50,
@@ -25,6 +36,29 @@ data class AppSettings(
     val dateSize: Int = 20,
     val showShortcuts: Boolean = false,
     val dimming: Int = 0,
+    // Bookkeeping
+    val lastSeenVersion: String = "",
+)
+
+/** One-tap Standby looks. */
+data class StandbyPreset(val name: String, val apply: (AppSettings) -> AppSettings)
+
+val StandbyPresets = listOf(
+    StandbyPreset("Minimal") {
+        it.copy(clockStyle = ClockStyle.Thin, meter = MeterStyle.Ring, nightMode = NightMode.Auto, showDate = true, dimming = 0)
+    },
+    StandbyPreset("Neon") {
+        it.copy(clockStyle = ClockStyle.Neon, meter = MeterStyle.Wavy, nightMode = NightMode.Off, showDate = true, dimming = 0)
+    },
+    StandbyPreset("Flip") {
+        it.copy(clockStyle = ClockStyle.Flip, meter = MeterStyle.Segments, nightMode = NightMode.Auto, showDate = true, dimming = 0)
+    },
+    StandbyPreset("Night") {
+        it.copy(clockStyle = ClockStyle.Thin, meter = MeterStyle.Ticks, nightMode = NightMode.Always, showDate = false, dimming = 35)
+    },
+    StandbyPreset("Liquid") {
+        it.copy(clockStyle = ClockStyle.Bold, meter = MeterStyle.Liquid, nightMode = NightMode.Auto, showDate = true, dimming = 0)
+    },
 )
 
 /** Global switch read by Haptics so every tap respects the setting. */
@@ -50,6 +84,12 @@ class SettingsStore(context: Context) {
             .putInt("accent", s.accent)
             .putBoolean("haptics", s.haptics)
             .putBoolean("monitoring", s.monitoring)
+            .putBoolean("liveNotification", s.liveNotification)
+            .putBoolean("quietHours", s.quietHours)
+            .putString("clockStyle", s.clockStyle.name)
+            .putString("nightMode", s.nightMode.name)
+            .putBoolean("landscape", s.landscape)
+            .putBoolean("autoStandby", s.autoStandby)
             .putString("meter", s.meter.name)
             .putBoolean("showClock", s.showClock)
             .putInt("clockSize", s.clockSize)
@@ -58,17 +98,27 @@ class SettingsStore(context: Context) {
             .putInt("dateSize", s.dateSize)
             .putBoolean("showShortcuts", s.showShortcuts)
             .putInt("dimming", s.dimming)
+            .putString("lastSeenVersion", s.lastSeenVersion)
             .apply()
     }
+
+    private inline fun <reified E : Enum<E>> enumPref(key: String, default: E): E =
+        runCatching { enumValueOf<E>(prefs.getString(key, default.name)!!) }.getOrDefault(default)
 
     private fun load(): AppSettings {
         val d = AppSettings()
         return AppSettings(
-            theme = runCatching { ThemeMode.valueOf(prefs.getString("theme", d.theme.name)!!) }.getOrDefault(d.theme),
+            theme = enumPref("theme", d.theme),
             accent = prefs.getInt("accent", d.accent),
             haptics = prefs.getBoolean("haptics", d.haptics),
             monitoring = prefs.getBoolean("monitoring", d.monitoring),
-            meter = runCatching { MeterStyle.valueOf(prefs.getString("meter", d.meter.name)!!) }.getOrDefault(d.meter),
+            liveNotification = prefs.getBoolean("liveNotification", d.liveNotification),
+            quietHours = prefs.getBoolean("quietHours", d.quietHours),
+            clockStyle = enumPref("clockStyle", d.clockStyle),
+            nightMode = enumPref("nightMode", d.nightMode),
+            landscape = prefs.getBoolean("landscape", d.landscape),
+            autoStandby = prefs.getBoolean("autoStandby", d.autoStandby),
+            meter = enumPref("meter", d.meter),
             showClock = prefs.getBoolean("showClock", d.showClock),
             clockSize = prefs.getInt("clockSize", d.clockSize),
             use24h = prefs.getBoolean("use24h", d.use24h),
@@ -76,6 +126,7 @@ class SettingsStore(context: Context) {
             dateSize = prefs.getInt("dateSize", d.dateSize),
             showShortcuts = prefs.getBoolean("showShortcuts", d.showShortcuts),
             dimming = prefs.getInt("dimming", d.dimming),
+            lastSeenVersion = prefs.getString("lastSeenVersion", d.lastSeenVersion) ?: "",
         )
     }
 }

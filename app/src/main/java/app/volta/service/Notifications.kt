@@ -19,10 +19,14 @@ import app.volta.data.BatterySnapshot
 import app.volta.update.AppUpdate
 import app.volta.update.UpdateActionReceiver
 import app.volta.util.Format
+import app.volta.volta
+import java.time.LocalTime
 
 object Notifications {
     const val CHANNEL_STATUS = "volta_status"
     const val CHANNEL_ALERTS = "volta_alerts"
+    const val CHANNEL_ALERTS_QUIET = "volta_alerts_quiet"
+    private const val ID_ALERT = 100
     const val CHANNEL_UPDATES = "volta_updates_popup"
     private const val OLD_CHANNEL_UPDATES = "volta_updates"
     const val ID_STATUS = 1
@@ -39,6 +43,12 @@ object Notifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, "Battery alarms", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Charge limit, low battery and high temperature alerts."
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALERTS_QUIET, "Quiet battery alerts", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Slow charge, low battery and fast drain, plus all alerts during quiet hours. No sound or pop-up."
+                setShowBadge(false)
             }
         )
         nm.createNotificationChannel(
@@ -100,11 +110,12 @@ object Notifications {
         else -> "${Format.temp(s.temperatureC)}°C · ${Format.volts(s.voltageMv)} V"
     }
 
-    fun status(context: Context, s: BatterySnapshot?): Notification =
-        NotificationCompat.Builder(context, CHANNEL_STATUS)
+    fun status(context: Context, s: BatterySnapshot?): Notification {
+        val live = context.volta.settings.settings.value.liveNotification
+        return NotificationCompat.Builder(context, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat_volta)
-            .setContentTitle(statusTitle(s))
-            .setContentText(statusText(s))
+            .setContentTitle(if (live) statusTitle(s) else "Volta is looking after your battery")
+            .setContentText(if (live) statusText(s) else "Open Volta for live stats")
             .setContentIntent(openApp(context))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -115,6 +126,7 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
+    }
 
     /** First few lines of the release notes, cleaned of markdown, for the notification. */
     fun releaseSummary(update: AppUpdate): String {
@@ -131,18 +143,29 @@ object Notifications {
         NotificationManagerCompat.from(context).notify(id, notification)
     }
 
-    fun alert(context: Context, id: Int, title: String, text: String) {
-        val n = NotificationCompat.Builder(context, CHANNEL_ALERTS)
+    /** True between 11 PM and 7 AM when quiet hours are on. */
+    fun inQuietHours(context: Context): Boolean {
+        if (!context.volta.settings.settings.value.quietHours) return false
+        val hour = LocalTime.now().hour
+        return hour >= 23 || hour < 7
+    }
+
+    /** All alarms share one slot, so a new alert replaces the previous one instead of stacking. */
+    fun alert(context: Context, title: String, text: String, popUp: Boolean) {
+        val loud = popUp && !inQuietHours(context)
+        val n = NotificationCompat.Builder(context, if (loud) CHANNEL_ALERTS else CHANNEL_ALERTS_QUIET)
             .setSmallIcon(R.drawable.ic_stat_volta)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openApp(context))
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOnlyAlertOnce(!loud)
+            .setSilent(!loud)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(if (loud) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .build()
-        post(context, id, n)
+        post(context, ID_ALERT, n)
     }
 
     private fun canPost(context: Context): Boolean =

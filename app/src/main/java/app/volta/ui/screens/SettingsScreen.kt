@@ -49,7 +49,10 @@ import androidx.compose.ui.unit.sp
 import app.volta.BuildConfig
 import app.volta.R
 import app.volta.data.AppSettings
+import app.volta.data.ClockStyle
 import app.volta.data.MeterStyle
+import app.volta.data.NightMode
+import app.volta.data.StandbyPresets
 import app.volta.data.ThemeMode
 import app.volta.service.MonitorService
 import app.volta.ui.components.BatteryMeter
@@ -142,6 +145,51 @@ fun SettingsScreen(
         item(key = "sbPreview") {
             StandbyPreview(settings, level)
         }
+        item(key = "presets") {
+            VoltaCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+                Text("Presets", style = VoltaType.bodyStrong, color = c.textPrimary)
+                Text("One tap to change the whole look", style = VoltaType.caption, color = c.textSecondary)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StandbyPresets.forEach { preset ->
+                        Box(
+                            Modifier
+                                .pressable(pressedScale = 0.92f, onPress = { haptics.tick() }) { onChange(preset.apply) }
+                                .clip(CircleShape)
+                                .background(c.fillMuted.copy(alpha = if (c.isDark) 0.7f else 1f))
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Text(preset.name, style = VoltaType.subhead, color = c.textPrimary)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Text("Clock style", style = VoltaType.bodyStrong, color = c.textPrimary)
+                Spacer(Modifier.height(10.dp))
+                SegmentedControl(
+                    options = ClockStyle.entries.map { it.label },
+                    selected = settings.clockStyle.ordinal,
+                    onSelect = { i -> onChange { it.copy(clockStyle = ClockStyle.entries[i]) } },
+                )
+                Spacer(Modifier.height(18.dp))
+                Text("Night mode", style = VoltaType.bodyStrong, color = c.textPrimary)
+                Text("Turns Standby deep red in the dark. Auto: 10 PM – 6 AM", style = VoltaType.caption, color = c.textSecondary)
+                Spacer(Modifier.height(10.dp))
+                SegmentedControl(
+                    options = NightMode.entries.map { it.label },
+                    selected = settings.nightMode.ordinal,
+                    onSelect = { i -> onChange { it.copy(nightMode = NightMode.entries[i]) } },
+                )
+            }
+        }
+        item(key = "sbBehaviour") {
+            VoltaCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+                SwitchRow("Landscape", "Rotate sideways like a nightstand clock", settings.landscape) { v -> onChange { it.copy(landscape = v) } }
+                Divider()
+                SwitchRow("Open when charging", "Starts Standby when you plug in with Volta open", settings.autoStandby) { v -> onChange { it.copy(autoStandby = v) } }
+            }
+        }
+        item(key = "customLabel") { Label("CUSTOMIZE") }
         item(key = "meter") {
             VoltaCard(Modifier.fillMaxWidth(), padding = 18.dp) {
                 Text("Meter style", style = VoltaType.bodyStrong, color = c.textPrimary)
@@ -189,6 +237,24 @@ fun SettingsScreen(
                 SwitchRow("Show shortcuts", "Quick access to Flashlight and Camera", settings.showShortcuts) { v -> onChange { it.copy(showShortcuts = v) } }
                 Divider()
                 SliderRow("Screen dimming", settings.dimming, 0..80, 5, true) { v -> onChange { it.copy(dimming = v) } }
+            }
+        }
+
+        // ---------- Notifications ----------
+        item(key = "notifLabel") { Label("NOTIFICATIONS") }
+        item(key = "notifs") {
+            VoltaCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+                SwitchRow(
+                    "Live notification",
+                    "Shows % and watts in the notification shade. Off keeps a simple, still notification.",
+                    settings.liveNotification,
+                ) { v -> onChange { it.copy(liveNotification = v) } }
+                Divider()
+                SwitchRow(
+                    "Quiet hours",
+                    "11 PM – 7 AM: alarms arrive silently, no pop-ups",
+                    settings.quietHours,
+                ) { v -> onChange { it.copy(quietHours = v) } }
             }
         }
 
@@ -304,20 +370,25 @@ private fun AboutCard() {
 @Composable
 private fun StandbyPreview(settings: AppSettings, level: Int) {
     val c = Volta.colors
+    val now by rememberNow()
+    val look = standbyLook(settings, c.accent, now.hour)
     Box(
         Modifier
             .fillMaxWidth()
             .aspectRatio(2.1f)
             .clip(RoundedCornerShape(26.dp))
-            .background(Color.Black),
+            .background(Color.Black)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        StandbyContent(
-            settings = settings,
+        ClockBatteryPage(
             level = level,
             charging = true,
-            detail = "$level% · Preview",
-            accent = c.accent,
+            headline = "Charging",
+            detail = "Preview",
+            settings = settings,
+            look = look,
+            now = now,
             scale = 0.42f,
         )
         Box(

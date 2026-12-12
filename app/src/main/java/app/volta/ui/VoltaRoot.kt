@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.volta.AppContainer
+import app.volta.BuildConfig
 import app.volta.R
 import app.volta.data.db.ChargeSession
 import app.volta.ui.components.AmbientBackground
@@ -46,6 +48,8 @@ import app.volta.ui.screens.SessionSheet
 import app.volta.ui.screens.SettingsScreen
 import app.volta.ui.screens.StandbyScreen
 import app.volta.ui.screens.UpdateDialog
+import app.volta.ui.screens.ChargingRipple
+import app.volta.ui.screens.WhatsNewSheet
 import app.volta.ui.screens.stateColor
 import app.volta.ui.theme.Volta
 import app.volta.ui.theme.VoltaMotion
@@ -102,9 +106,29 @@ fun VoltaRoot(container: AppContainer) {
     // Signature double-tap when a charger is connected with the app open.
     val plugged = snapshot?.isPluggedIn
     var lastPlugged by remember { mutableStateOf<Boolean?>(null) }
+    var showRipple by remember { mutableStateOf(false) }
     LaunchedEffect(plugged) {
-        if (lastPlugged == false && plugged == true) haptics.chargerConnected()
+        if (lastPlugged == false && plugged == true) {
+            haptics.chargerConnected()
+            showRipple = true
+        }
         if (plugged != null) lastPlugged = plugged
+    }
+
+    // "What's new" once after an update (not on a fresh install).
+    val context = LocalContext.current
+    var showWhatsNew by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val version = BuildConfig.VERSION_NAME
+        val seen = container.settings.settings.value.lastSeenVersion
+        val upgraded = runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.firstInstallTime != info.lastUpdateTime
+        }.getOrDefault(false)
+        if (seen != version) {
+            if (seen.isNotEmpty() || upgraded) showWhatsNew = true
+            else container.settings.update { it.copy(lastSeenVersion = version) }
+        }
     }
 
     BackHandler(enabled = standby) { standby = false }
@@ -208,11 +232,29 @@ fun VoltaRoot(container: AppContainer) {
         }
 
         AnimatedVisibility(
+            visible = showWhatsNew && !standby,
+            enter = fadeIn(tween(200)) + slideInVertically(VoltaMotion.snappy<IntOffset>()) { it / 3 },
+            exit = fadeOut(tween(180)) + slideOutVertically(VoltaMotion.snappy<IntOffset>()) { it / 3 },
+        ) {
+            WhatsNewSheet(BuildConfig.VERSION_NAME) {
+                showWhatsNew = false
+                container.settings.update { it.copy(lastSeenVersion = BuildConfig.VERSION_NAME) }
+            }
+        }
+
+        AnimatedVisibility(
             visible = standby,
             enter = fadeIn(tween(380)),
             exit = fadeOut(tween(260)),
         ) {
             StandbyScreen(snapshot, appSettings, c.accent) { standby = false }
+        }
+
+        if (showRipple) {
+            ChargingRipple(level = snapshot?.level ?: 0, accent = c.accent) {
+                showRipple = false
+                if (appSettings.autoStandby) standby = true
+            }
         }
     }
 }

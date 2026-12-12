@@ -13,11 +13,11 @@ import kotlin.math.abs
 data class AlarmSettings(
     val chargeLimitOn: Boolean = true,
     val chargeLimit: Int = 80,
-    val slowOn: Boolean = true,
+    val slowOn: Boolean = false,
     val slowWatts: Int = 5,
-    val lowOn: Boolean = true,
+    val lowOn: Boolean = false,
     val lowLevel: Int = 20,
-    val drainOn: Boolean = true,
+    val drainOn: Boolean = false,
     val drainRate: Int = 5,
     val hotOn: Boolean = true,
     val hotTemp: Int = 40,
@@ -57,93 +57,104 @@ class AlarmStore(context: Context) {
     }
 }
 
-/** Fires each alarm once per crossing, then re-arms when the condition clears. */
+/**
+ * Calm alarm logic:
+ * - each alarm fires at most once per charge session / discharge, and never twice in 30 min;
+ * - only "Healthy charge" and "Too hot" pop up; the rest arrive silently;
+ * - all alarms share one notification slot, so they replace each other instead of stacking.
+ */
 class AlarmEngine(private val context: Context, private val store: AlarmStore) {
     private var limitFired = false
+    private var slowFired = false
     private var lowFired = false
     private var hotFired = false
-    private var slowFired = false
     private var drainFired = false
     private var pluggedSince = 0L
+    private val lastFired = mutableMapOf<String, Long>()
+
+    private fun cooledDown(key: String, now: Long) = now - (lastFired[key] ?: 0L) >= COOLDOWN_MS
+
+    private fun fire(key: String, now: Long, title: String, text: String, popUp: Boolean) {
+        lastFired[key] = now
+        Notifications.alert(context, title, text, popUp)
+    }
 
     fun check(s: BatterySnapshot, usage: UsageTracker) {
         val a = store.settings.value
+        val now = s.timestamp
 
-        // Healthy charge limit
-        if (!s.isPluggedIn || s.level < a.chargeLimit) limitFired = false
-        if (a.chargeLimitOn && s.isPluggedIn && s.level >= a.chargeLimit && !limitFired) {
-            limitFired = true
-            Notifications.alert(
-                context, ID_LIMIT,
-                "Unplug now · ${s.level}%",
-                "Your healthy charge limit is ${a.chargeLimit}%. Unplugging now slows battery aging.",
-            )
-        }
-
-        // Slow charger
+        // Re-arm per charge session.
         if (s.isPluggedIn) {
-            if (pluggedSince == 0L) pluggedSince = s.timestamp
+            if (pluggedSince == 0L) pluggedSince = now
+            lowFired = false
         } else {
             pluggedSince = 0L
+            limitFired = false
             slowFired = false
         }
+
+        // Healthy charge limit — pops up, once per session.
+        if (a.chargeLimitOn && s.isPluggedIn && s.level >= a.chargeLimit && !limitFired && cooledDown("limit", now)) {
+            limitFired = true
+            fire(
+                "limit", now,
+                "Unplug now · ${s.level}%",
+                "You reached your ${a.chargeLimit}% healthy charge limit.",
+                popUp = true,
+            )
+        }
+
+        // Slow charger — silent, once per session, after 3 minutes of charging.
         val avgWatts = abs(s.voltageMv.toLong() * s.avgCurrentMa) / 1_000_000f
         if (a.slowOn && !slowFired && s.isPluggedIn && !s.isFull && s.level < 90 &&
-            pluggedSince > 0 && s.timestamp - pluggedSince > 3 * 60_000L && avgWatts < a.slowWatts
+            pluggedSince > 0 && now - pluggedSince > 3 * 60_000L && avgWatts < a.slowWatts && cooledDown("slow", now)
         ) {
             slowFired = true
-            Notifications.alert(
-                context, ID_SLOW,
+            fire(
+                "slow", now,
                 "Slow charging · ${String.format(Locale.US, "%.1f", avgWatts)} W",
-                "This charger or cable is below ${a.slowWatts} W. Try a different one for faster charging.",
+                "This charger is below ${a.slowWatts} W. A different one may be faster.",
+                popUp = false,
             )
         }
 
-        // Low battery
-        if (s.isPluggedIn || s.level > a.lowLevel + 2) lowFired = false
-        if (a.lowOn && !s.isPluggedIn && s.level <= a.lowLevel && !lowFired) {
+        // Low battery — silent, once per discharge.
+        if (a.lowOn && !s.isPluggedIn && s.level <= a.lowLevel && !lowFired && cooledDown("low", now)) {
             lowFired = true
-            Notifications.alert(
-                context, ID_LOW,
-                "Battery low · ${s.level}%",
-                "Plug in soon. Deep drains are hard on the battery.",
-            )
+            fire("low", now, "Battery low · ${s.level}%", "Plug in when you can.", popUp = false)
         }
 
-        // Fast drain while the screen is off
+        // Fast drain while the screen is off — silent, once per screen-off period.
         val (elapsed, drop) = usage.screenOffDrain()
         if (elapsed == 0L) drainFired = false
-        if (a.drainOn && !drainFired && elapsed >= 30 * 60_000L && drop >= 3) {
+        if (a.drainOn && !drainFired && elapsed >= 30 * 60_000L && drop >= 3 && cooledDown("drain", now)) {
             val perHour = drop / (elapsed / 3_600_000f)
             if (perHour >= a.drainRate) {
                 drainFired = true
-                Notifications.alert(
-                    context, ID_DRAIN,
-                    "Fast drain · ${String.format(Locale.US, "%.0f", perHour)}% per hour",
-                    "Your battery dropped $drop% with the screen off. An app may be running in the background.",
+                fire(
+                    "drain", now,
+                    "Fast drain · ${String.format(Locale.US, "%.0f", perHour)}%/h",
+                    "Dropped $drop% with the screen off. An app may be busy in the background.",
+                    popUp = false,
                 )
             }
         }
 
-        // High temperature
-        if (s.temperatureC < a.hotTemp - 2) hotFired = false
-        if (a.hotOn && s.temperatureC >= a.hotTemp && !hotFired) {
+        // Too hot — pops up; re-arms only after cooling 3°C below the limit.
+        if (s.temperatureC < a.hotTemp - 3) hotFired = false
+        if (a.hotOn && s.temperatureC >= a.hotTemp && !hotFired && cooledDown("hot", now)) {
             hotFired = true
             val temp = String.format(Locale.US, "%.0f", s.temperatureC)
-            Notifications.alert(
-                context, ID_HOT,
+            fire(
+                "hot", now,
                 "Battery is hot · $temp°C",
-                if (s.isPluggedIn) "Consider unplugging and letting it cool."
-                else "Close heavy apps and let the phone cool down.",
+                if (s.isPluggedIn) "Consider unplugging and letting it cool." else "Let the phone cool down for a bit.",
+                popUp = true,
             )
         }
     }
 
     private companion object {
-        const val ID_LIMIT = 101
-        const val ID_LOW = 102
-        const val ID_HOT = 103
-        const val ID_SLOW = 104
-        const val ID_DRAIN = 105
+        const val COOLDOWN_MS = 30 * 60_000L
     }
 }
