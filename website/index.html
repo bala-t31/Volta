@@ -3,646 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Volta — Your battery, beautifully honest</title>
-<meta name="description" content="Volta is a free, premium battery monitor for Android. Real health, real watts, real time to full. No ads. No account. Ever.">
+<title>Volta: See what your battery is really doing</title>
+<meta name="description" content="Volta is a free Android app that shows your battery’s health, charging speed and time to full, and turns your phone into a bedside clock.">
+<link rel="canonical" href="https://getvolta.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://getvolta.netlify.app/">
+<meta property="og:title" content="Volta: See what your battery is really doing">
+<meta property="og:description" content="A free Android app for battery health, charging speed and time to full.">
+<meta property="og:image" content="https://getvolta.netlify.app/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="Volta — Your battery, beautifully honest">
-<meta property="og:description" content="A free, premium battery monitor for Android. No ads. No account.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b0b0f'/%3E%3Cpath fill='%2332D74B' d='M11,21h-1l1,-7H7.5c-0.58,0 -0.57,-0.32 -0.38,-0.66 0.19,-0.34 0.05,-0.08 0.07,-0.12C8.48,10.94 10.42,7.54 13,3h1l-1,7h3.5c0.49,0 0.56,0.33 0.47,0.51l-0.07,0.15C12.96,17.55 11,21 11,21z'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#000; --card:#111114; --card2:#1c1c1e; --line:rgba(255,255,255,.08);
-  --t1:#f5f5f7; --t2:#8e8e93; --t3:#48484a;
-  --green:#32d74b; --green2:#30d158; --amber:#ff9f0a; --red:#ff453a; --blue:#0a84ff;
-  --glass:rgba(40,40,44,.55); --glass-stroke:rgba(255,255,255,.16);
-  --spring:cubic-bezier(.34,1.32,.5,1); --smooth:cubic-bezier(.22,1,.36,1);
-  --r:28px;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--t1);font-family:Inter,system-ui,-apple-system,sans-serif;
-  font-feature-settings:"tnum","ss01","cv11";-webkit-font-smoothing:antialiased;overflow-x:hidden;letter-spacing:-.011em}
-a{color:inherit;text-decoration:none}
-img,svg{display:block}
-.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
-
-/* ---------- Ambient glow ---------- */
-.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;will-change:transform}
-.b1{width:60vmax;height:60vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(50,215,75,.55),transparent 65%);animation:drift1 22s ease-in-out infinite alternate}
-.b2{width:48vmax;height:48vmax;right:-16vmax;top:8vmax;background:radial-gradient(circle,rgba(10,132,255,.35),transparent 65%);animation:drift2 26s ease-in-out infinite alternate}
-.b3{width:40vmax;height:40vmax;left:30vw;top:70vh;background:radial-gradient(circle,rgba(48,209,88,.22),transparent 65%);animation:drift1 30s ease-in-out infinite alternate-reverse}
-@keyframes drift1{to{transform:translate(8vmax,6vmax) scale(1.08)}}
-@keyframes drift2{to{transform:translate(-6vmax,10vmax) scale(.94)}}
-.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.05;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-main,header,footer{position:relative;z-index:2}
-
-/* ---------- Glass ---------- */
-.glass{background:var(--glass);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
-  border:1px solid var(--glass-stroke);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
-
-/* ---------- Nav ---------- */
-.nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:6px;
-  padding:7px 7px 7px 18px;border-radius:999px;width:min(720px,calc(100% - 28px))}
-.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;margin-right:auto}
-.logo i{width:28px;height:28px;border-radius:8px;background:#0b0b0f;display:grid;place-items:center;border:1px solid var(--line)}
-.nav a.link{padding:9px 14px;border-radius:999px;font-size:14px;color:var(--t2);font-weight:500;transition:color .25s,background .25s}
-.nav a.link:hover{color:var(--t1);background:rgba(255,255,255,.07)}
-.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;font-weight:600;font-size:15px;padding:13px 22px;
-  transition:transform .5s var(--spring),box-shadow .3s,background .3s;cursor:pointer;border:0;white-space:nowrap}
-.btn:active{transform:scale(.94);transition-duration:.12s}
-.btn-green{background:var(--green);color:#03140a;box-shadow:0 8px 30px rgba(50,215,75,.35)}
-.btn-green:hover{box-shadow:0 10px 44px rgba(50,215,75,.55);transform:translateY(-1px)}
-.btn-ghost{color:var(--t1)}
-.btn-ghost:hover{background:rgba(255,255,255,.1)}
-.nav .btn{padding:10px 18px;font-size:14px}
-@media(max-width:640px){.nav a.link{display:none}}
-
-/* ---------- Hero ---------- */
-.hero{min-height:100vh;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:40px;padding-top:120px;padding-bottom:60px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;font-size:13px;font-weight:500;color:var(--t2)}
-.eyebrow b{background:rgba(50,215,75,.16);color:var(--green);padding:3px 9px;border-radius:999px;font-weight:600}
-h1{font-size:clamp(48px,7.4vw,96px);line-height:.98;letter-spacing:-.055em;font-weight:800;margin:22px 0 22px}
-.grad{background:linear-gradient(100deg,#fff 0%,#b8ffc6 40%,var(--green) 70%,#7af0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-  background-size:200% 100%;animation:shine 8s ease-in-out infinite alternate}
-@keyframes shine{to{background-position:100% 0}}
-.lede{font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--t2);max-width:520px;letter-spacing:-.015em}
-.lede strong{color:var(--t1);font-weight:600}
-.cta{display:flex;gap:10px;margin-top:34px;flex-wrap:wrap}
-.cta .btn{padding:16px 26px;font-size:16px}
-.meta{display:flex;gap:22px;margin-top:30px;color:var(--t2);font-size:14px;flex-wrap:wrap}
-.meta span{display:flex;align-items:center;gap:7px}
-.meta span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
-@media(max-width:920px){.hero{grid-template-columns:1fr;text-align:center;padding-top:110px}.lede{margin:0 auto}.cta,.meta{justify-content:center}}
-
-/* ---------- Phone ---------- */
-.stage{position:relative;display:grid;place-items:center;perspective:1400px}
-.phone{width:min(340px,82vw);aspect-ratio:9/19.3;border-radius:54px;padding:11px;background:linear-gradient(145deg,#3a3a3e,#111114 40%,#2a2a2e);
-  box-shadow:0 60px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.06);
-  transform:rotateY(-14deg) rotateX(6deg) rotateZ(1deg);transition:transform 1.2s var(--smooth);position:relative}
-.stage:hover .phone{transform:rotateY(-4deg) rotateX(2deg)}
-.screen{width:100%;height:100%;border-radius:44px;overflow:hidden;position:relative;background:#000;isolation:isolate}
-.screen .glow{position:absolute;inset:-20%;background:radial-gradient(circle at 20% 10%,rgba(50,215,75,.42),transparent 55%),radial-gradient(circle at 95% 25%,rgba(50,215,75,.18),transparent 50%);transition:background 1s}
-.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:30%;height:26px;background:#000;border-radius:20px;z-index:5}
-.sbar{position:relative;z-index:3;display:flex;justify-content:space-between;padding:14px 26px 0;font-size:12px;font-weight:600}
-.app{position:relative;z-index:2;padding:16px 12px 0;display:flex;flex-direction:column;gap:9px}
-.app h3{font-size:25px;font-weight:700;letter-spacing:-.03em;padding:0 6px}
-.app .sub{font-size:11.5px;color:var(--t2);padding:0 6px;margin-top:-6px;font-weight:500}
-.c{background:var(--card2);border-radius:20px;padding:13px}
-.heroc{display:flex;align-items:center;gap:16px;padding:16px}
-.pct{display:flex;align-items:flex-end;font-size:54px;font-weight:700;letter-spacing:-.06em;line-height:1}
-.pct small{font-size:16px;color:var(--t2);margin:0 0 8px 2px;font-weight:600;letter-spacing:0}
-.digits{display:inline-flex;overflow:hidden;height:54px}
-.digit{display:inline-block;height:54px;overflow:hidden}
-.digit .col{display:flex;flex-direction:column;transition:transform .7s var(--spring)}
-.digit .col span{height:54px;line-height:54px}
-.hl{font-size:12.5px;font-weight:600;margin-top:4px}
-.chip{display:inline-flex;gap:4px;align-items:center;margin-top:8px;padding:4px 9px;border-radius:999px;background:rgba(50,215,75,.14);color:var(--green);font-size:11px;font-weight:600}
-.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat label{display:block;font-size:10px;color:var(--t2);font-weight:500;margin-bottom:4px}
-.stat b{font-size:17px;font-weight:600;letter-spacing:-.03em}
-.stat b i{font-style:normal;font-size:10px;color:var(--t2);font-weight:500;margin-left:2px}
-.curvehead{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;margin-bottom:6px}
-.curvehead span{color:var(--t2);font-weight:500}
-.tabbar{position:absolute;left:10px;right:10px;bottom:14px;z-index:4;display:flex;gap:7px;align-items:center}
-.tabs{flex:1;height:52px;border-radius:999px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:4px}
-.tabs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:999px;background:rgba(255,255,255,.14);transition:transform .6s var(--spring),width .3s}
-.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;color:var(--t1);gap:2px;transition:color .3s}
-.tab.on{color:var(--green)}
-.tab svg{width:17px;height:17px;fill:currentColor}
-.moon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
-.moon svg{width:19px;fill:var(--t1)}
-
-/* ---------- Floating badges around phone ---------- */
-.float{position:absolute;border-radius:20px;padding:12px 15px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center;z-index:3;
-  animation:bob 6s ease-in-out infinite}
-.float small{display:block;font-size:11px;color:var(--t2);font-weight:500}
-.f1{left:-6%;top:6%}
-.f2{right:-4%;top:58%;animation-delay:-3s}
-.ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
-@keyframes bob{50%{transform:translateY(-12px)}}
-@media(max-width:560px){.f1{left:-8px;top:12%}.f2{right:-8px}}
-
-/* ---------- Sections ---------- */
-section{padding:110px 0}
-.kicker{color:var(--green);font-weight:600;font-size:15px;letter-spacing:-.01em;margin-bottom:14px}
-h2{font-size:clamp(36px,5vw,64px);line-height:1.02;letter-spacing:-.045em;font-weight:700;max-width:820px}
-h2 .dim{color:var(--t3)}
-.sec-lede{color:var(--t2);font-size:19px;line-height:1.5;max-width:600px;margin-top:18px}
-
-/* marquee strip */
-.strip{padding:34px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;background:rgba(255,255,255,.015)}
-.marq{display:flex;gap:56px;width:max-content;animation:marq 38s linear infinite}
-.marq div{display:flex;gap:12px;align-items:baseline;white-space:nowrap}
-.marq b{font-size:34px;font-weight:700;letter-spacing:-.04em}
-.marq span{color:var(--t2);font-size:15px}
-@keyframes marq{to{transform:translateX(-50%)}}
-
-/* bento */
-.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:56px}
-.tile{background:linear-gradient(180deg,rgba(28,28,30,.85),rgba(17,17,20,.85));border:1px solid var(--line);border-radius:var(--r);padding:28px;position:relative;overflow:hidden;
-  transition:transform .7s var(--spring),border-color .4s;min-height:260px;display:flex;flex-direction:column}
-.tile:hover{transform:translateY(-4px) scale(1.01);border-color:rgba(255,255,255,.16)}
-.tile h4{font-size:22px;letter-spacing:-.03em;font-weight:650;margin-top:auto;padding-top:22px}
-.tile p{color:var(--t2);font-size:15px;line-height:1.45;margin-top:6px}
-.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}
-@media(max-width:920px){.bento{grid-template-columns:1fr 1fr}.s2,.s3,.s4{grid-column:span 1}.wide-m{grid-column:span 2}}
-@media(max-width:600px){.bento{grid-template-columns:1fr}.wide-m{grid-column:span 1}}
-
-.ring{width:130px;height:130px;position:relative}
-.ring svg{transform:rotate(-90deg)}
-.ring .v{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:700;letter-spacing:-.04em}
-.big{font-size:64px;font-weight:700;letter-spacing:-.06em;line-height:1}
-.big i{font-style:normal;font-size:22px;color:var(--t2);letter-spacing:-.02em;margin-left:4px}
-.bars{display:flex;flex-direction:column;gap:14px;width:100%}
-.bar label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:7px}
-.bar label span{color:var(--t2);font-weight:500}
-.track{height:7px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
-.track i{display:block;height:100%;border-radius:9px;background:var(--green);width:0;transition:width 1.4s var(--smooth)}
-.track.dim i{background:var(--t3)}
-.in .track i{width:var(--w)}
-
-.switch{width:62px;height:38px;border-radius:999px;background:#39393d;position:relative;cursor:pointer;transition:background .35s;flex:none}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3);transition:transform .55s var(--spring)}
-.switch.on{background:var(--green)}
-.switch.on::after{transform:translateX(24px)}
-.alarm{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
-.alarm:last-child{border:0}
-.alarm>div:first-child{flex:1}
-.alarm b{font-size:15px;font-weight:600;display:block}
-.alarm small{color:var(--t2);font-size:13px}
-
-.standby{background:#000;border-color:rgba(255,255,255,.06)}
-.clock{font-size:clamp(64px,9vw,110px);font-weight:300;letter-spacing:-.07em;line-height:1;text-align:center;margin:auto 0 8px}
-.sbline{display:flex;justify-content:center;align-items:center;gap:10px;color:var(--t2);font-size:14px;font-weight:500}
-
-.warn{display:flex;gap:12px;align-items:center;background:rgba(255,159,10,.1);border:1px solid rgba(255,159,10,.25);padding:14px;border-radius:18px}
-.warn b{display:block;font-size:14px}
-.warn small{color:var(--t2);font-size:12.5px}
-
-.notif{width:100%;padding:13px 15px;border-radius:20px;display:flex;gap:12px;align-items:center}
-.notif .ai{width:34px;height:34px;border-radius:9px;background:#0b0b0f;display:grid;place-items:center;flex:none;border:1px solid var(--line)}
-.notif b{font-size:13.5px;display:block}
-.notif small{font-size:12px;color:var(--t2)}
-
-/* feel section */
-.feel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:56px}
-@media(max-width:820px){.feel{grid-template-columns:1fr}}
-.tapzone{height:280px;display:grid;place-items:center;position:relative;cursor:pointer;user-select:none}
-.tapbtn{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;transition:transform .55s var(--spring)}
-.tapbtn:active{transform:scale(.88);transition-duration:.1s}
-.tapbtn svg{width:40px;fill:var(--green)}
-.ripple{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid var(--green);opacity:0;pointer-events:none}
-.ripple.go{animation:rip .9s var(--smooth)}
-@keyframes rip{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(2.4)}}
-.wave{display:flex;align-items:center;gap:5px;height:60px}
-.wave i{width:6px;border-radius:4px;background:var(--t3)}
-.springdemo{height:280px;position:relative;display:flex;align-items:center;padding:0 30px}
-.springtrack{position:relative;height:64px;flex:1;border-radius:999px}
-.springpill{position:absolute;top:6px;bottom:6px;left:6px;width:calc(25% - 3px);border-radius:999px;background:rgba(255,255,255,.16);transition:transform .7s var(--spring)}
-
-/* install */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:56px;counter-reset:s}
-@media(max-width:820px){.steps{grid-template-columns:1fr}}
-.step{padding:30px;border-radius:var(--r);border:1px solid var(--line);background:rgba(28,28,30,.6)}
-.step::before{counter-increment:s;content:counter(s);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(50,215,75,.15);color:var(--green);font-weight:700;margin-bottom:26px}
-.step h4{font-size:21px;letter-spacing:-.03em}
-.step p{color:var(--t2);margin-top:8px;line-height:1.5;font-size:15px}
-
-/* faq */
-.faq{margin-top:46px;display:grid;gap:10px;max-width:820px}
-details{border-radius:22px;border:1px solid var(--line);background:rgba(28,28,30,.55);padding:0 24px;transition:background .3s}
-details[open]{background:rgba(28,28,30,.9)}
-summary{list-style:none;cursor:pointer;padding:22px 0;font-size:17px;font-weight:600;display:flex;justify-content:space-between;align-items:center;letter-spacing:-.02em}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-size:24px;font-weight:300;color:var(--t2);transition:transform .5s var(--spring)}
-details[open] summary::after{transform:rotate(45deg)}
-details p{color:var(--t2);line-height:1.6;padding-bottom:22px;font-size:15.5px}
-
-/* developer */
-#about{padding:40px 0 20px}
-.dev{border-radius:32px;padding:34px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
-.devav{width:104px;height:104px;border-radius:50%;position:relative;flex:none;padding:3px;background:conic-gradient(from 200deg,#32d74b,#7af0ff,#32d74b);box-shadow:0 0 50px rgba(50,215,75,.3)}
-.devav img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #000}
-.devbadge{position:absolute;right:2px;bottom:2px;width:28px;height:28px;border-radius:50%;background:var(--green);display:grid;place-items:center;border:3px solid #000}
-.devtx{flex:1;min-width:240px}
-.devtx h3{font-size:34px;letter-spacing:-.04em;font-weight:700}
-.devtx p{color:var(--t2);margin-top:8px;line-height:1.5;max-width:520px}
-.btn-ig{background:linear-gradient(90deg,#833ab4,#e1306c,#f77737);color:#fff;box-shadow:0 8px 30px rgba(225,48,108,.35)}
-.btn-ig:hover{box-shadow:0 10px 44px rgba(225,48,108,.55);transform:translateY(-1px)}
-@media(max-width:700px){.dev{flex-direction:column;text-align:center}.devtx p{margin-left:auto;margin-right:auto}}
-
-/* final cta */
-.final{text-align:center;padding:140px 0 120px;position:relative}
-.final h2{margin:0 auto}
-.final .cta{justify-content:center}
-.bigbolt{width:96px;height:96px;margin:0 auto 34px;border-radius:26px;background:#0b0b0f;display:grid;place-items:center;border:1px solid var(--line);
-  box-shadow:0 0 80px rgba(50,215,75,.35),inset 0 1px 0 rgba(255,255,255,.1);animation:pulse 3s ease-in-out infinite}
-.bigbolt svg{width:50px;fill:var(--green)}
-@keyframes pulse{50%{box-shadow:0 0 130px rgba(50,215,75,.55),inset 0 1px 0 rgba(255,255,255,.1)}}
-footer{border-top:1px solid var(--line);padding:34px 0 50px;color:var(--t2);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-
-/* reveal */
-.rv{opacity:0;transform:translateY(34px) scale(.985);transition:opacity 1s var(--smooth),transform 1.1s var(--smooth)}
-.rv.in{opacity:1;transform:none}
-.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
-</style>
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="alternate icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="phone-app.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="site.css">
+<script>
+// The moving story needs WebGL and a visitor who is fine with motion. Everyone else gets the plain page.
+try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('live'); } catch {}
+</script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<div class="ambient"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
-<div class="grain"></div>
-
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <symbol id="bolt" viewBox="0 0 24 24"><path d="M11,21h-1l1,-7H7.5c-0.58,0 -0.57,-0.32 -0.38,-0.66 0.19,-0.34 0.05,-0.08 0.07,-0.12C8.48,10.94 10.42,7.54 13,3h1l-1,7h3.5c0.49,0 0.56,0.33 0.47,0.51l-0.07,0.15C12.96,17.55 11,21 11,21z"/></symbol>
-    <symbol id="hist" viewBox="0 0 24 24"><path d="M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z"/></symbol>
-    <symbol id="heart" viewBox="0 0 24 24"><path d="M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z"/></symbol>
-    <symbol id="bell" viewBox="0 0 24 24"><path d="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.89,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z"/></symbol>
-    <symbol id="moon" viewBox="0 0 24 24"><path d="M12.34,2.02C6.59,1.82 2,6.42 2,12c0,5.52 4.48,10 10,10 3.71,0 6.93,-2.02 8.66,-5.02C13.15,16.73 8.57,8.55 12.34,2.02z"/></symbol>
-    <symbol id="thermo" viewBox="0 0 24 24"><path d="M15,13V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v8c-1.21,0.91 -2,2.37 -2,4 0,2.76 2.24,5 5,5s5,-2.24 5,-5c0,-1.63 -0.79,-3.09 -2,-4zM11,5c0,-0.55 0.45,-1 1,-1s1,0.45 1,1h-1v1h1v2h-1v1h1v2h-2V5z"/></symbol>
-  </defs>
-</svg>
-
-<header class="nav glass">
-  <a href="#" class="logo"><i><svg width="16" height="16" fill="#32D74B"><use href="#bolt"/></svg></i>Volta</a>
-  <a class="link" href="#features">Features</a>
-  <a class="link" href="#feel">Design</a>
-  <a class="link" href="#faq">FAQ</a>
-  <a class="link" href="#about">About</a>
-  <a class="btn btn-green" href="#download">Download</a>
+<a class="skip" href="#get">Skip to download</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="top glass">
+  <a class="brand" href="#hero"><img src="img/logo.svg" alt="" width="28" height="28">Volta</a>
+  <nav aria-label="Page sections"><a href="#charge">Charging</a><a href="#night">Standby</a><a href="#health">Health</a><a href="#phone">Features</a></nav>
+  <div class="gets"><a class="cta quiet" href="https://balaapps.netlify.app">All apps</a><a class="cta" href="#get">Get Volta</a></div>
 </header>
 
 <main>
-  <!-- HERO -->
-  <div class="wrap hero">
-    <div>
-      <div class="eyebrow glass rv"><b>Free</b> No ads · No account · Ever</div>
-      <h1 class="rv d1">Your battery,<br><span class="grad">beautifully honest.</span></h1>
-      <p class="lede rv d2">Volta shows what your battery is <strong>really</strong> doing — true health, live watts, real time to full — in an interface that feels as smooth as glass.</p>
-      <div class="cta rv d3">
-        <a class="btn btn-green" href="#download"><svg width="18" height="18" fill="currentColor"><use href="#bolt"/></svg>Download for Android</a>
-        <a class="btn btn-ghost glass" href="#features">See what it does</a>
-      </div>
-      <div class="meta rv d4"><span>Android 8+</span><span>Works offline</span><span>Data stays on your phone</span></div>
-    </div>
-
-    <div class="stage rv d2">
-      <div class="phone" id="phone">
-        <div class="screen">
-          <div class="glow" id="sglow"></div>
-          <div class="notch"></div>
-          <div class="sbar"><span id="ptime">9:41</span><span>5G ▮▮▮</span></div>
-          <div class="app">
-            <h3>Now</h3>
-            <div class="sub">Charging · Wall charger</div>
-            <div class="c heroc">
-              <canvas id="liquid" width="120" height="216" style="width:60px;height:108px"></canvas>
-              <div>
-                <div class="pct"><span class="digits" id="digits"></span><small>%</small></div>
-                <div class="hl" id="ttf">Full in 46m</div>
-                <div class="chip"><svg width="11" height="11" fill="currentColor"><use href="#bolt"/></svg><span id="watt">18.4</span> W in</div>
-              </div>
-            </div>
-            <div class="c">
-              <div class="curvehead">Charging power <span id="peak">Peak 21.2 W</span></div>
-              <canvas id="curve" width="560" height="140" style="width:100%;height:70px"></canvas>
-            </div>
-            <div class="row3">
-              <div class="c stat"><label>Temperature</label><b id="temp">33.4<i>°C</i></b></div>
-              <div class="c stat"><label>Voltage</label><b>4.21<i>V</i></b></div>
-              <div class="c stat"><label>Current</label><b id="cur">4,372<i>mA</i></b></div>
-            </div>
-            <div class="row2">
-              <div class="c stat"><label>Health</label><b>94<i>%</i></b></div>
-              <div class="c stat"><label>Cycles</label><b>441</b></div>
-            </div>
-          </div>
-          <div class="tabbar">
-            <div class="tabs glass" id="tabs">
-              <div class="pill" id="pill"></div>
-              <div class="tab on"><svg><use href="#bolt"/></svg>Now</div>
-              <div class="tab"><svg><use href="#hist"/></svg>History</div>
-              <div class="tab"><svg><use href="#heart"/></svg>Health</div>
-              <div class="tab"><svg><use href="#bell"/></svg>Alarms</div>
-            </div>
-            <div class="moon glass"><svg viewBox="0 0 24 24"><use href="#moon"/></svg></div>
-          </div>
-        </div>
-      </div>
-      <div class="float glass f1"><span class="ic" style="background:rgba(50,215,75,.16)"><svg width="18" height="18" fill="#32D74B"><use href="#bolt"/></svg></span><div>Full in 46 min<small>Real estimate, not a guess</small></div></div>
-      <div class="float glass f2"><span class="ic" style="background:rgba(10,132,255,.16)"><svg width="18" height="18" fill="#0a84ff"><use href="#heart"/></svg></span><div>Health 94%<small>4,700 of 5,000 mAh</small></div></div>
-    </div>
-  </div>
-
-  <!-- STRIP -->
-  <div class="strip">
-    <div class="marq">
-      <div><b>₹0</b><span>forever</span></div><div><b>0</b><span>ads</span></div><div><b>0</b><span>accounts</span></div><div><b>1 s</b><span>live refresh</span></div><div><b>120 fps</b><span>ready animations</span></div><div><b>100%</b><span>on-device</span></div>
-      <div><b>₹0</b><span>forever</span></div><div><b>0</b><span>ads</span></div><div><b>0</b><span>accounts</span></div><div><b>1 s</b><span>live refresh</span></div><div><b>120 fps</b><span>ready animations</span></div><div><b>100%</b><span>on-device</span></div>
-    </div>
-  </div>
-
-  <!-- FEATURES -->
-  <section id="features">
-    <div class="wrap">
-      <div class="kicker rv">Everything. Unlocked.</div>
-      <h2 class="rv d1">Every feature other apps lock away. <span class="dim">Free, from day one.</span></h2>
-
-      <div class="bento">
-        <div class="tile s2 rv">
-          <div class="ring" id="ring">
-            <svg width="130" height="130"><circle cx="65" cy="65" r="56" stroke="rgba(255,255,255,.08)" stroke-width="11" fill="none"/>
-              <circle id="ringarc" cx="65" cy="65" r="56" stroke="#32D74B" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="351.9" style="transition:stroke-dashoffset 1.8s cubic-bezier(.22,1,.36,1)"/></svg>
-            <div class="v" id="ringv">0%</div>
-          </div>
-          <h4>Real battery health</h4>
-          <p>Measured from what actually goes in — not a vague “Good”.</p>
-        </div>
-
-        <div class="tile s4 rv d1">
-          <div class="big" id="ttfbig">46<i>min to full</i></div>
-          <canvas id="curve2" width="1200" height="260" style="width:100%;height:130px;margin-top:22px"></canvas>
-          <h4>Time to full, and a live power curve</h4>
-          <p>Watch the watts in real time. Know exactly when to unplug.</p>
-        </div>
-
-        <div class="tile s3 rv">
-          <div class="bars" id="bars">
-            <div class="bar"><label>Mi 33W + white cable <span>21.6 W</span></label><div class="track"><i style="--w:100%"></i></div></div>
-            <div class="bar"><label>Laptop USB-C <span>12.1 W</span></label><div class="track dim"><i style="--w:56%"></i></div></div>
-            <div class="bar"><label>Car charger <span>6.3 W</span></label><div class="track dim"><i style="--w:29%"></i></div></div>
-          </div>
-          <h4>Charger ranking</h4>
-          <p>Every charger and cable, ranked by real speed. Find the slow one.</p>
-        </div>
-
-        <div class="tile s3 rv d1">
-          <div>
-            <div class="alarm"><div><b>Charge limit · 80%</b><small>Unplug nudge to slow aging</small></div><div class="switch on" data-sw></div></div>
-            <div class="alarm"><div><b>Low battery · 20%</b><small>Before it hurts the cells</small></div><div class="switch on" data-sw></div></div>
-            <div class="alarm"><div><b>Too hot · 40°C</b><small>Heat is the #1 battery killer</small></div><div class="switch" data-sw></div></div>
-          </div>
-          <h4>Alarms that protect</h4>
-          <p>Go on — flip them. They spring like the real thing.</p>
-        </div>
-
-        <div class="tile s4 standby rv wide-m">
-          <div class="clock" id="clock">23:41</div>
-          <div class="sbline"><svg width="18" height="18" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke="rgba(255,255,255,.15)" stroke-width="4" fill="none"/><circle cx="18" cy="18" r="15" stroke="#32D74B" stroke-width="4" fill="none" stroke-dasharray="94.2" stroke-dashoffset="22" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>76% · 18.4 W · Full in 46m</div>
-          <h4>Standby, for your nightstand</h4>
-          <p>Pure black. Huge clock. Drifts gently so OLED never burns in.</p>
-        </div>
-
-        <div class="tile s2 rv d1">
-          <div class="warn"><svg width="22" height="22" fill="#ff9f0a"><use href="#bolt"/></svg><div><b>Unstable charging</b><small>Try another cable.</small></div></div>
-          <h4>Bad cable detector</h4>
-          <p>Spots power jumping around — a sign of a worn cable.</p>
-        </div>
-
-        <div class="tile s3 rv">
-          <div class="notif glass"><span class="ai"><svg width="18" height="18" fill="#32D74B"><use href="#bolt"/></svg></span><div><b>76% · Full in 46m</b><small>⚡ 18.4 W · 33.4°C · Wall charger</small></div></div>
-          <h4>Live in your notifications</h4>
-          <p>Glance without opening the app. Silent, always up to date.</p>
-        </div>
-
-        <div class="tile s3 rv d1">
-          <div class="bars">
-            <div class="bar"><label>Today, 08:12 <span>+54% · 52m</span></label><div class="track"><i style="--w:54%"></i></div></div>
-            <div class="bar"><label>Yesterday, 22:40 <span>+71% · 1h 18m</span></label><div class="track"><i style="--w:71%"></i></div></div>
-            <div class="bar"><label>Yesterday, 13:05 <span>+23% · 19m</span></label><div class="track"><i style="--w:23%"></i></div></div>
-          </div>
-          <h4>Every charge, remembered</h4>
-          <p>Speed, heat and how much went in — logged automatically.</p>
-        </div>
-      </div>
+  <section id="hero" class="scene">
+    <div class="words">
+      <h1>See what your battery is <em>really doing.</em></h1>
+      <p>Its health, its charging speed, and the minute it will be full.</p>
+      <p class="acts"><a class="cta big" href="https://github.com/bala-t31/Volta/releases/latest/download/Volta.apk">Download Volta</a><span>Free. Android 8 or later.</span></p>
     </div>
   </section>
-
-  <!-- FEEL -->
-  <section id="feel">
-    <div class="wrap">
-      <div class="kicker rv">The feel</div>
-      <h2 class="rv d1">Tap, not buzz. <span class="dim">Springs, not timers.</span></h2>
-      <p class="sec-lede rv d2">Every motion in Volta runs on real spring physics, and every touch answers with a crisp tick — the kind of polish you usually only find on iPhone.</p>
-      <div class="feel">
-        <div class="tile rv">
-          <div class="tapzone" id="tapzone">
-            <div class="ripple" id="rip"></div>
-            <div class="tapbtn glass"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg></div>
-          </div>
-          <h4>Crisp haptics</h4>
-          <p>Tap the button. Volta uses your phone's tuned click waveforms — never the cheap motor buzz.</p>
-        </div>
-        <div class="tile rv d1">
-          <div class="springdemo">
-            <div class="springtrack glass" id="strack"><div class="springpill" id="spill"></div></div>
-          </div>
-          <h4>Liquid Glass tab bar</h4>
-          <p>The selection glides and settles with a little life — interruptible, never stiff.</p>
-        </div>
-      </div>
+  <section id="charge" class="scene">
+    <div class="words"><h2>Know the minute <em>it’s full.</em></h2><p>Charging slows down near the end. Volta reads the live power and keeps the time up to date.</p><p class="count live-only"><b><span id="level" style="all:unset">8</span><i>%</i></b><span class="stat"><span id="full"></span><span id="watts"></span></span></p></div>
+  </section>
+  <section id="chargers" class="scene low has">
+    <div class="words"><h2>Find your <em>fastest charger.</em></h2><p>Volta measures every charge and ranks your chargers by real speed.</p></div>
+    <div class="panel glass live-only"><p><b id="mins"></b><span>from 20% to 80%</span></p><div id="cards" role="group" aria-label="Chargers"></div></div>
+  </section>
+  <section id="night" class="scene low">
+    <div class="words"><h2>Put it down. <em>It’s a clock.</em></h2><p>Standby shows the time and your charge from across the room. At night it can turn deep red.</p><button type="button" id="red" class="toggle live-only" aria-pressed="false">Night red<i></i></button></div>
+  </section>
+  <section id="health" class="scene">
+    <div class="words"><h2>It fades slowly. <em>Volta notices.</em></h2><p>Every battery loses a little with use. Volta estimates what’s left and saves a reading each day.</p><p class="count live-only"><b id="cycles">0</b><span class="stat"><span>charge cycles</span><span id="left"></span></span></p></div>
+  </section>
+  <section id="phone" class="scene">
+    <div class="words"><h2>Try it <em>right here.</em></h2><div id="list" role="tablist" aria-label="Features"></div><p id="line"></p></div>
+    <div id="device" role="tabpanel"></div>
+  </section>
+  <section id="get" class="scene">
+    <div class="words"><h2>Free. No ads. <em>No account.</em></h2><p>Your battery history stays on your phone.</p>
+      <p class="acts"><span class="one"><a class="cta big" href="https://github.com/bala-t31/Volta/releases/latest/download/Volta.apk">Download Volta</a><span>Android 8 or later</span></span></p>
     </div>
   </section>
-
-  <!-- INSTALL -->
-  <section id="download">
-    <div class="wrap">
-      <div class="kicker rv">Get Volta</div>
-      <h2 class="rv d1">Three taps to install. <span class="dim">Updates itself after that.</span></h2>
-      <div class="steps">
-        <div class="step rv"><h4>Download the APK</h4><p>Tap the button below on your Android phone. It's the official build, straight from GitHub.</p></div>
-        <div class="step rv d1"><h4>Allow the install</h4><p>Android asks once to allow installs from your browser. Say yes, then tap Install.</p></div>
-        <div class="step rv d2"><h4>That's it</h4><p>When a new version ships, Volta tells you and updates in one tap. No Play Store needed.</p></div>
-      </div>
-      <div class="cta rv" style="margin-top:40px">
-        <a class="btn btn-green" href="https://github.com/bala-t31/Volta/releases/latest/download/Volta.apk"><svg width="18" height="18" fill="currentColor"><use href="#bolt"/></svg>Download Volta (APK)</a>
-        <a class="btn btn-ghost glass" href="https://github.com/bala-t31/Volta/releases">All releases</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section id="faq">
-    <div class="wrap">
-      <div class="kicker rv">Questions</div>
-      <h2 class="rv d1">Good to know.</h2>
-      <div class="faq">
-        <details class="rv"><summary>Is it really free?</summary><p>Yes. Every feature — health, history, alarms, standby — is free. No ads, no subscriptions, no account.</p></details>
-        <details class="rv"><summary>Will it drain my battery?</summary><p>No. Volta checks every 30 seconds on battery and only reads quickly while you're plugged in, when power doesn't matter.</p></details>
-        <details class="rv"><summary>Can Volta stop charging at 80%?</summary><p>Android doesn't let apps control charging. Volta alerts you to unplug at the level you choose — and many phones have their own built-in limit you can turn on.</p></details>
-        <details class="rv"><summary>How accurate is battery health?</summary><p>It's an estimate from your phone's fuel gauge, compared with the battery's design capacity. It gets more reliable over a few charges.</p></details>
-        <details class="rv"><summary>Why isn't it on the Play Store?</summary><p>It's coming. Until then, Volta installs from GitHub and updates itself safely — every update is signed with the same key, so Android only accepts the real thing.</p></details>
-        <details class="rv"><summary>Does it have widgets and themes?</summary><p>Yes. iOS-style home-screen widgets, a Quick Settings tile, light and dark mode, seven accent colors, and a fully customizable standby screen with six meter styles.</p></details>
-        <details class="rv"><summary>What about my data?</summary><p>Your battery history never leaves your phone. The only internet use is checking GitHub for new versions.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <section id="about">
-    <div class="wrap">
-      <div class="dev glass rv">
-        <div class="devav"><img src="data:image/jpeg;base64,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" alt="Tanmoy, developer of Volta" width="104" height="104"><span class="devbadge"><svg viewBox="0 0 24 24" width="14" fill="#03140a"><use href="#bolt"/></svg></span></div>
-        <div class="devtx">
-          <div class="kicker" style="margin:0 0 6px">About the developer</div>
-          <h3>Tanmoy</h3>
-          <p>I built Volta because battery apps were either ugly or locked behind paywalls. Found a bug, or have an idea? I read every message.</p>
-        </div>
-        <a class="btn btn-ig" href="https://www.instagram.com/bala_t31/" target="_blank" rel="noopener">Message @bala_t31 on Instagram</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="final wrap">
-    <div class="bigbolt rv"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg></div>
-    <h2 class="rv d1">Know your battery.<br><span class="grad">Love the way it looks.</span></h2>
-    <div class="cta rv d2" style="margin-top:36px">
-      <a class="btn btn-green" href="https://github.com/bala-t31/Volta/releases/latest/download/Volta.apk"><svg width="18" height="18" fill="currentColor"><use href="#bolt"/></svg>Download for Android</a>
-    </div>
-  </div>
 </main>
+<div id="run" aria-hidden="true"></div>
 
-<footer>
-  <div class="wrap"><span>© 2026 Volta · Designed &amp; developed by <a href="https://www.instagram.com/bala_t31/" style="color:var(--t1)">Tanmoy (@bala_t31)</a></span><span><a href="https://www.instagram.com/bala_t31/">Instagram</a> · <a href="https://github.com/bala-t31/Volta">GitHub</a></span></div>
+<footer class="after">
+  <h2>First time opening it</h2>
+  <ol class="cards">
+    <li><b>Download it</b><p>Open the file on your phone, and allow your browser to install apps.</p></li>
+    <li><b>Let it send notifications</b><p>That’s how the charge alarm and the live reading reach you.</p></li>
+    <li><b>Charge as usual</b><p>The health estimate gets better over your first few charges.</p></li>
+  </ol>
+  <div class="ask">
+    <details><summary>Can Volta stop charging at 80%?</summary><p>No. Android doesn’t let apps control charging. Volta alerts you to unplug at the level you choose, and many phones have their own limit you can turn on.</p></details>
+    <details><summary>How accurate is the health number?</summary><p>It’s an estimate. Volta compares what your phone’s battery gauge reports with the capacity the battery was made with. Some phones share less than others, so it can take a few charges to appear.</p></details>
+    <details><summary>Will it drain my battery?</summary><p>Very little. On battery, Volta checks every 30 seconds. It reads faster only while you’re plugged in or have the app open.</p></details>
+    <details><summary>When does Volta go online?</summary><p>Only to check GitHub for a new version. Your history never leaves your phone unless you export it yourself.</p></details>
+  </div>
+  <div class="fine">
+    <p class="maker"><img src="developer.webp" alt="" width="44" height="44" loading="lazy"><span>Made by Tanmoy. Found a bug or have an idea? <a href="https://www.instagram.com/bala_t31/">Tell me on Instagram</a>.</span></p>
+    <p class="flinks"><a href="https://github.com/bala-t31/Volta">GitHub</a><a href="https://github.com/bala-t31/Volta/releases/latest">What’s new</a><a href="https://balaapps.netlify.app">All my apps</a><a href="https://getfluxapp.netlify.app">Flux, for data use</a><a href="https://getaeroapp.netlify.app">Aero, for weather</a></p>
+    <p>The battery you play with here is an example. What Volta can show depends on what your phone shares.</p>
+  </div>
 </footer>
-
-<script>
-(() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* reveal */
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.15});
-  document.querySelectorAll('.rv, .tile').forEach(el => io.observe(el));
-
-  /* rolling digits */
-  const digitsEl = document.getElementById('digits');
-  function setDigits(str){
-    while (digitsEl.children.length < str.length) {
-      const d = document.createElement('span'); d.className='digit';
-      const col = document.createElement('span'); col.className='col';
-      for (let i=0;i<10;i++){ const s=document.createElement('span'); s.textContent=i; col.appendChild(s); }
-      d.appendChild(col); digitsEl.prepend(d);
-    }
-    while (digitsEl.children.length > str.length) digitsEl.firstChild.remove();
-    [...str].forEach((ch,i)=>{ digitsEl.children[i].firstChild.style.transform = `translateY(${-54*+ch}px)`; });
-  }
-
-  /* state */
-  let level = 76, watts = 18.4, temp = 33.4;
-  const samples = [];
-  for (let i=0;i<40;i++) samples.push(4 + 17*(1-Math.exp(-i/6)) + Math.random()*0.8);
-
-  /* liquid battery */
-  const lq = document.getElementById('liquid'), lx = lq.getContext('2d');
-  let phase = 0;
-  function rr(x,y,w,h,r){lx.beginPath();lx.moveTo(x+r,y);lx.arcTo(x+w,y,x+w,y+h,r);lx.arcTo(x+w,y+h,x,y+h,r);lx.arcTo(x,y+h,x,y,r);lx.arcTo(x,y,x+w,y,r);lx.closePath();}
-  let shown = level;
-  function drawLiquid(){
-    const W=lq.width,H=lq.height,cap=10,top=cap+6;
-    lx.clearRect(0,0,W,H);
-    lx.fillStyle='rgba(255,255,255,.22)'; rr(W*.31,0,W*.38,cap,5); lx.fill();
-    lx.save(); rr(0,top,W,H-top,W*.3); lx.clip();
-    lx.fillStyle='rgba(255,255,255,.07)'; lx.fillRect(0,top,W,H);
-    shown += (level-shown)*.08;
-    const surf = H - (H-top)*shown/100;
-    const wave=(off,str,col)=>{lx.beginPath();lx.moveTo(0,H);for(let i=0;i<=40;i++){const t=i/40;lx.lineTo(W*t,surf+Math.sin(phase+off+t*Math.PI*2*str)*7);}lx.lineTo(W,H);lx.closePath();lx.fillStyle=col;lx.fill();};
-    wave(Math.PI,1.1,'rgba(50,215,75,.35)');
-    const g=lx.createLinearGradient(0,surf,0,H); g.addColorStop(0,'rgba(50,215,75,.82)'); g.addColorStop(1,'#32D74B');
-    wave(0,1.3,g);
-    const hl=lx.createLinearGradient(0,0,W*.35,0); hl.addColorStop(0,'rgba(255,255,255,.25)'); hl.addColorStop(1,'rgba(255,255,255,0)');
-    lx.fillStyle=hl; lx.fillRect(0,top,W,H);
-    lx.restore();
-  }
-
-  /* curve */
-  function drawCurve(cv, data, lw){
-    const c=cv.getContext('2d'),W=cv.width,H=cv.height; c.clearRect(0,0,W,H);
-    const max=Math.max(...data)*1.2, step=W/(data.length-1);
-    const pts=data.map((v,i)=>[i*step, H-(v/max)*H*.92]);
-    c.beginPath(); c.moveTo(...pts[0]);
-    for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],m=(x0+x1)/2;c.bezierCurveTo(m,y0,m,y1,x1,y1);}
-    const line=new Path2D(); line.addPath(new Path2D());
-    c.lineWidth=lw; c.strokeStyle='#32D74B'; c.lineCap='round'; c.lineJoin='round';
-    c.save(); c.lineTo(W,H); c.lineTo(0,H); c.closePath();
-    const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'rgba(50,215,75,.32)'); g.addColorStop(1,'rgba(50,215,75,0)');
-    c.fillStyle=g; c.fill(); c.restore();
-    c.beginPath(); c.moveTo(...pts[0]);
-    for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],m=(x0+x1)/2;c.bezierCurveTo(m,y0,m,y1,x1,y1);}
-    c.stroke();
-    const [lx2,ly2]=pts[pts.length-1];
-    c.fillStyle='rgba(50,215,75,.25)'; c.beginPath(); c.arc(lx2-lw,ly2,lw*3.2,0,7); c.fill();
-    c.fillStyle='#32D74B'; c.beginPath(); c.arc(lx2-lw,ly2,lw*1.6,0,7); c.fill();
-  }
-
-  const curve=document.getElementById('curve'), curve2=document.getElementById('curve2');
-  function frame(){
-    phase += reduce ? 0 : 0.045;
-    drawLiquid();
-    requestAnimationFrame(frame);
-  }
-  setDigits(String(level)); drawCurve(curve,samples,4); drawCurve(curve2,samples,5); frame();
-
-  /* live tick */
-  setInterval(() => {
-    watts = Math.max(14, Math.min(22, watts + (Math.random()-.5)*1.4));
-    samples.push(watts); samples.shift();
-    document.getElementById('watt').textContent = watts.toFixed(1);
-    document.getElementById('cur').innerHTML = Math.round(watts/4.21*1000).toLocaleString('en-US') + '<i>mA</i>';
-    document.getElementById('peak').textContent = 'Peak ' + Math.max(...samples).toFixed(1) + ' W';
-    drawCurve(curve,samples,4); drawCurve(curve2,samples,5);
-  }, 1000);
-  setInterval(() => {
-    level = level >= 100 ? 62 : level + 1;
-    setDigits(String(level));
-    const mins = Math.round((100-level)*1.9);
-    const t = level>=100 ? 'Fully charged' : `Full in ${mins>=60?Math.floor(mins/60)+'h '+(mins%60)+'m':mins+'m'}`;
-    document.getElementById('ttf').textContent = t;
-    document.getElementById('ttfbig').innerHTML = level>=100 ? '100<i>% charged</i>' : `${mins}<i>min to full</i>`;
-  }, 3200);
-
-  /* phone clock + standby clock */
-  function clocks(){
-    const d=new Date(), h=d.getHours(), m=String(d.getMinutes()).padStart(2,'0');
-    document.getElementById('ptime').textContent = `${h%12||12}:${m}`;
-    document.getElementById('clock').textContent = `${String(h).padStart(2,'0')}:${m}`;
-  }
-  clocks(); setInterval(clocks, 10000);
-
-  /* tab pill cycling in phone */
-  const tabs=[...document.querySelectorAll('#tabs .tab')], pill=document.getElementById('pill'); let ti=0;
-  setInterval(()=>{ ti=(ti+1)%4; pill.style.transform=`translateX(${ti*100}%)`; tabs.forEach((t,i)=>t.classList.toggle('on',i===ti)); }, 2600);
-
-  /* health ring */
-  const ringIO = new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return;
-    document.getElementById('ringarc').style.strokeDashoffset = 351.9*(1-.94);
-    let v=0; const iv=setInterval(()=>{ v+=2; document.getElementById('ringv').textContent=Math.min(v,94)+'%'; if(v>=94) clearInterval(iv); },22);
-    ringIO.disconnect(); }),{threshold:.5});
-  ringIO.observe(document.getElementById('ring'));
-
-  /* switches */
-  document.querySelectorAll('[data-sw]').forEach(s=>s.addEventListener('click',()=>{ s.classList.toggle('on'); navigator.vibrate && navigator.vibrate(8); }));
-
-  /* tap demo */
-  const rip=document.getElementById('rip');
-  document.getElementById('tapzone').addEventListener('click',()=>{ rip.classList.remove('go'); void rip.offsetWidth; rip.classList.add('go'); navigator.vibrate && navigator.vibrate(10); });
-
-  /* spring tab demo */
-  const sp=document.getElementById('spill'); let si=0;
-  setInterval(()=>{ si=(si+1)%4; sp.style.transform=`translateX(calc(${si*100}% + ${si*4}px))`; }, 1500);
-
-  /* phone parallax */
-  const phone=document.getElementById('phone');
-  if(!reduce && matchMedia('(pointer:fine)').matches){
-    addEventListener('mousemove',e=>{ const x=e.clientX/innerWidth-.5, y=e.clientY/innerHeight-.5;
-      phone.style.transform=`rotateY(${-10+x*14}deg) rotateX(${4-y*10}deg)`; });
-  }
-})();
-</script>
 </body>
 </html>
