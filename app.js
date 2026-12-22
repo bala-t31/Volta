@@ -1,6 +1,6 @@
 import { $, el, createStory } from './story.js';
 import { buildShapes, REST } from './shapes.js';
-const APPS = [['volta', 'Volta', 'Battery'], ['flux', 'Flux', 'Data use'], ['aero', 'Aero', 'Weather'], ['quanta', 'Quanta', 'Coming soon']], glow = [0, 0, 0, 0]; let over = -1;
+const APPS = [['volta', 'Volta', 'Battery'], ['flux', 'Flux', 'Data use'], ['aero', 'Aero', 'Weather'], ['quanta', 'Quanta', 'Calculator']], glow = [0, 0, 0, 0]; let over = -1;
 const tags = APPS.map(([id, name, what], i) => { const a = el('a', `<b>${name}</b><span>${what}</span>`, $('#tags')); a.href = '#' + id; a.onpointerenter = a.onfocus = () => { over = i; }; a.onpointerleave = a.onblur = () => { over = -1; }; return a; });
 createStory({
   scenes: [['hero', 1], ['volta', 1.2], ['flux', 1.2], ['aero', 1.2], ['quanta', 1.2], ['get', .6]], rest: REST, build: buildShapes, many: 34000,
