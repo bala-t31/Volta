@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bala Apps: Useful Android apps, all free</title>
+<meta name="description" content="Free Android apps by Tanmoy: Volta for your battery, Flux for your data, and Aero for the weather. No ads and no accounts.">
+<link rel="canonical" href="https://balaapps.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://balaapps.netlify.app/">
+<meta property="og:title" content="Bala Apps: Useful Android apps, all free">
+<meta property="og:description" content="Free Android apps by Tanmoy. No ads and no accounts.">
+<meta property="og:image" content="https://balaapps.netlify.app/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="alternate icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="site.css">
+<script>
+// The moving story needs WebGL and a visitor who is fine with motion. Everyone else gets the plain page.
+try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('live'); } catch {}
+</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#get">Skip to downloads</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="top glass">
+  <a class="brand" href="#hero"><img src="img/logo.svg" alt="" width="28" height="28">Bala Apps</a>
+  <nav aria-label="Apps"><a href="#volta">Volta</a><a href="#flux">Flux</a><a href="#aero">Aero</a><a href="#quanta">Quanta</a></nav>
+  <div class="gets"><a class="cta" href="#get">Get the apps</a></div>
+</header>
+
+<main>
+  <section id="hero" class="scene">
+    <div class="words"><h1>Useful apps. <em>All free.</em></h1><p>I’m Tanmoy. I make Android apps with no ads and no accounts.</p><p class="tip live-only">Tap one to see what it does.</p></div>
+    <div id="tags" class="live-only"></div>
+  </section>
+  <section id="volta" class="scene">
+    <div class="words"><h2>Volta <em>watches your battery.</em></h2><p>Its health, its charging speed, and the minute it will be full.</p><p class="acts"><a class="cta big" href="https://getvolta.netlify.app">See Volta</a><a class="cta big quiet" href="https://github.com/bala-t31/Volta/releases/latest/download/Volta.apk">Download</a></p></div>
+  </section>
+  <section id="flux" class="scene">
+    <div class="words"><h2>Flux <em>tracks your data.</em></h2><p>Which apps use it, hour by hour, kept for years.</p><p class="acts"><a class="cta big" href="https://getfluxapp.netlify.app">See Flux</a><a class="cta big quiet" href="https://github.com/bala-t31/Flux/releases/latest/download/Flux.apk">Download</a></p></div>
+  </section>
+  <section id="aero" class="scene">
+    <div class="words"><h2>Aero <em>reads the sky.</em></h2><p>When the rain starts, how the air is, and what to take with you.</p><p class="acts"><a class="cta big" href="https://getaeroapp.netlify.app">See Aero</a><a class="cta big quiet" href="https://github.com/bala-t31/Aero/releases/latest/download/Aero.apk">Download</a></p></div>
+  </section>
+  <section id="quanta" class="scene">
+    <div class="words"><h2>Quanta <em>does the maths.</em></h2><p>A calculator for every day and for science class, with every conversion built in.</p><p class="acts"><span class="soon">Coming soon</span></p></div>
+  </section>
+  <section id="get" class="scene">
+    <div class="words"><h2>Take one. <em>Or all three.</em></h2><ul class="all"><li><a href="https://github.com/bala-t31/Volta/releases/latest/download/Volta.apk" aria-label="Download Volta"><b>Volta</b><span>Download</span></a></li><li><a href="https://github.com/bala-t31/Flux/releases/latest/download/Flux.apk" aria-label="Download Flux"><b>Flux</b><span>Download</span></a></li><li><a href="https://github.com/bala-t31/Aero/releases/latest/download/Aero.apk" aria-label="Download Aero"><b>Aero</b><span>Download</span></a></li><li><div><b>Quanta</b><span>Coming soon</span></div></li></ul></div>
+  </section>
+</main>
+<div id="run" aria-hidden="true"></div>
+
+<footer class="after">
+  <h2>Good to know</h2>
+  <div class="ask" style="margin-top:34px">
+    <details open><summary>How do I install one?</summary><p>Tap Download on your Android phone, open the file, and allow your browser to install apps when Android asks. That’s a one‑time step.</p></details>
+    <details><summary>Why aren’t they on the Play Store?</summary><p>For now I share them directly. The apps tell you when there’s a new version and update from inside the app.</p></details>
+    <details><summary>Do they work on iPhone?</summary><p>No, they’re made for Android.</p></details>
+    <details><summary>Can I see the code?</summary><p>Yes. The code for <a href="https://github.com/bala-t31/Volta">Volta</a>, <a href="https://github.com/bala-t31/Flux">Flux</a> and <a href="https://github.com/bala-t31/Aero">Aero</a> is public on GitHub.</p></details>
+  </div>
+  <div class="fine">
+    <p class="maker"><img src="developer.webp" alt="" width="44" height="44" loading="lazy"><span>Made by Tanmoy. Found a bug, or want an app that doesn’t exist yet? <a href="https://www.instagram.com/bala_t31/">Tell me on Instagram</a>.</span></p>
+    <p class="flinks"><a href="https://github.com/bala-t31">GitHub</a><a href="https://www.instagram.com/bala_t31/">Instagram</a></p>
+  </div>
+</footer>
+</body>
+</html>
